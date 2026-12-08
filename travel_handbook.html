@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅遊手冊｜記帳・分帳・行程・電話・日記</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #EBF7FD;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .sleek-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B85A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+      background-size: 14px 14px;
+      padding-right: 2rem;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #A8D8EA;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-[#263442] min-h-screen antialiased pb-20 sm:pb-10 selection:bg-[#B5E2FA] selection:text-[#1D3E57]">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header: Left (Title) | Center (+ 新增記帳) | Right (Excel) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#CBE7F5]">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 grid grid-cols-3 items-center gap-2">
+      <div class="flex items-center gap-2 min-w-0 justify-self-start">
+        <div class="w-8 h-8 rounded-lg bg-[#8EC5E8] flex items-center justify-center text-white shrink-0">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <button id="edit-trip-btn" type="button" title="點擊修改手冊名稱" class="flex items-center gap-1 text-left group min-w-0">
+            <span id="trip-name-display" class="text-sm sm:text-base font-bold text-[#223242] truncate max-w-[95px] sm:max-w-[180px] group-hover:text-[#4F92C2] transition-colors">家族旅遊手冊</span>
+            <i data-lucide="pencil" class="w-3 h-3 text-[#8AA7BE] shrink-0 opacity-70 group-hover:opacity-100"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="justify-self-center">
+        <button id="open-add-modal-btn" type="button" class="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] shadow-sm shadow-[#8EC5E8]/40 active:scale-[0.98] transition-all whitespace-nowrap">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>新增記帳</span>
+        </button>
+      </div>
+
+      <div class="justify-self-end flex items-center gap-1.5">
+        <button id="export-excel-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] border border-[#B5E2FA] transition-colors whitespace-nowrap">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">輸出 Excel</span>
+          <span class="sm:hidden">Excel</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Top Navigation Tabs (5 Tabs in exact requested order) -->
+    <div class="hidden sm:block border-t border-[#E6F4FB] bg-white">
+      <div class="max-w-5xl mx-auto px-6 flex items-center justify-between gap-4">
+        <nav class="flex items-center gap-6 overflow-x-auto" aria-label="主要分頁">
+          <button type="button" data-tab="list" class="desktop-tab-btn py-2.5 text-sm font-semibold border-b-2 border-[#6FB5E0] text-[#37759E] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+            <i data-lucide="list" class="w-4 h-4"></i>記帳明細
+          </button>
+          <button type="button" data-tab="settlement" class="desktop-tab-btn py-2.5 text-sm font-medium border-b-2 border-transparent text-[#647B8F] hover:text-[#263442] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+            <i data-lucide="pie-chart" class="w-4 h-4"></i>分帳圖表
+          </button>
+          <button type="button" data-tab="itinerary" class="desktop-tab-btn py-2.5 text-sm font-medium border-b-2 border-transparent text-[#647B8F] hover:text-[#263442] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>行程表
+          </button>
+          <button type="button" data-tab="contacts" class="desktop-tab-btn py-2.5 text-sm font-medium border-b-2 border-transparent text-[#647B8F] hover:text-[#263442] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+            <i data-lucide="phone" class="w-4 h-4"></i>聯絡電話
+          </button>
+          <button type="button" data-tab="diary" class="desktop-tab-btn py-2.5 text-sm font-medium border-b-2 border-transparent text-[#647B8F] hover:text-[#263442] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+            <i data-lucide="book-open" class="w-4 h-4"></i>旅遊日記
+          </button>
+        </nav>
+        <button id="clear-all-btn-desktop" type="button" class="text-xs text-[#C77282] hover:text-[#A85566] px-2 py-1 rounded hover:bg-[#FDF0F3] transition-colors whitespace-nowrap shrink-0">
+          清空記帳
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-3">
+
+    <!-- TAB 1: 記帳明細 -->
+    <section id="view-list" class="space-y-3">
+      <div class="bg-white border border-[#CBE7F5] rounded-xl p-2.5">
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-5 relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-[#88A3B8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="filter-search" type="text" placeholder="搜尋名稱..." class="w-full pl-8 pr-2 py-2 text-xs sm:text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0] transition-all" />
+          </div>
+          <div class="col-span-3">
+            <select id="filter-field" class="sleek-select w-full pl-2.5 py-2 text-xs sm:text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg text-[#374B5E] font-medium focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0] transition-all truncate cursor-pointer">
+              <option value="ALL">篩選欄位</option>
+              <option value="datetime">日期時間</option>
+              <option value="category">分類</option>
+              <option value="item">項目 / 備註</option>
+              <option value="amount">金額</option>
+              <option value="paymentMethod">付款方式</option>
+              <option value="payer">付款者</option>
+              <option value="users">使用者</option>
+              <option value="perPerson">每人</option>
+            </select>
+          </div>
+          <div class="col-span-4">
+            <select id="filter-sub" class="sleek-select w-full pl-2.5 py-2 text-xs sm:text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg text-[#374B5E] font-medium focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0] transition-all truncate cursor-pointer">
+              <option value="ALL">全部子項目</option>
+            </select>
+          </div>
+        </div>
+        <div id="filter-status-bar" class="hidden mt-2 pt-2 border-t border-[#E6F4FB] flex items-center justify-between text-xs text-[#647B8F]">
+          <span id="filter-result-text">顯示 0 筆</span>
+          <button id="reset-filters-btn" type="button" class="text-[#37759E] hover:text-[#235475] font-medium">重設篩選</button>
+        </div>
+      </div>
+
+      <div class="hidden md:block bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#F4FAFE] border-b border-[#CBE7F5] text-xs font-semibold text-[#5E7C94]">
+                <th class="py-3 px-4">日期時間</th>
+                <th class="py-3 px-4">分類</th>
+                <th class="py-3 px-4">項目 / 備註</th>
+                <th class="py-3 px-4 text-right">金額</th>
+                <th class="py-3 px-4">付款方式</th>
+                <th class="py-3 px-4">付款者</th>
+                <th class="py-3 px-4">使用者</th>
+                <th class="py-3 px-4 text-right">每人</th>
+                <th class="py-3 px-4 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="expense-table-body" class="divide-y divide-[#EBF5FA] text-sm"></tbody>
+          </table>
+        </div>
+        <div id="empty-state-desktop" class="hidden py-12 text-center">
+          <p class="text-[#88A3B8] text-sm">目前沒有符合的記帳資料</p>
+        </div>
+      </div>
+
+      <div class="md:hidden bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
+        <div id="expense-mobile-list" class="divide-y divide-[#EBF5FA]"></div>
+        <div id="empty-state-mobile" class="hidden py-10 text-center">
+          <p class="text-[#88A3B8] text-sm">目前沒有符合的記帳資料</p>
+        </div>
+      </div>
+
+      <div class="sm:hidden flex justify-end px-1">
+        <button id="clear-all-btn-mobile" type="button" class="text-xs text-[#C77282] hover:text-[#A85566] py-1 px-2">清空全部記帳</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: 分帳圖表 -->
+    <section id="view-settlement" class="hidden space-y-4">
+      <div class="bg-white border border-[#CBE7F5] rounded-xl px-4 py-3.5 sm:px-5 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-[#5E7C94] font-medium">旅遊總花費</div>
+          <div id="kpi-total" class="text-xl sm:text-2xl font-bold text-[#223242] tabular-nums mt-0.5">NT$ 0</div>
+        </div>
+        <div id="kpi-avg" class="text-xs text-[#88A3B8] tabular-nums text-right">共 0 筆</div>
+      </div>
+
+      <div class="bg-white border border-[#CBE7F5] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#EBF5FA] grid grid-cols-1 sm:grid-cols-3" id="member-summary-cards"></div>
+
+      <div class="bg-white border border-[#CBE7F5] rounded-xl p-4 sm:p-5">
+        <h2 class="text-sm font-bold text-[#223242] mb-3 flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 text-[#6FB5E0]"></i>
+          <span>最簡轉帳結算建議</span>
+        </h2>
+        <div id="settlement-transfers" class="divide-y divide-[#EBF5FA]"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-[#CBE7F5] rounded-xl p-4 sm:p-5 lg:col-span-2">
+          <h3 class="text-sm font-bold text-[#223242] mb-3">每日花費統計</h3>
+          <div class="relative h-60">
+            <canvas id="daily-chart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white border border-[#CBE7F5] rounded-xl p-4 sm:p-5">
+          <h3 class="text-sm font-bold text-[#223242] mb-3">各分類支出比例</h3>
+          <div class="relative h-64">
+            <canvas id="category-chart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white border border-[#CBE7F5] rounded-xl p-4 sm:p-5">
+          <h3 class="text-sm font-bold text-[#223242] mb-3">成員墊付 vs. 個人花費</h3>
+          <div class="relative h-64">
+            <canvas id="member-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 行程表 (Grouped by Day + Flight/Important Pink Highlight + Prep Notes Section) -->
+    <section id="view-itinerary" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#223242]">每日行程表</h2>
+          <p class="text-xs text-[#647B8F]">以日為單位排列，班機與重要行程將以粉紅色醒目標示</p>
+        </div>
+        <button id="open-itinerary-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] transition-colors shrink-0">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增行程
+        </button>
+      </div>
+
+      <!-- Day-Grouped Itinerary Timeline -->
+      <div id="itinerary-days-container" class="space-y-3"></div>
+      <div id="itinerary-empty" class="hidden bg-white border border-[#CBE7F5] rounded-xl py-10 text-center text-sm text-[#88A3B8]">尚未新增行程，點擊右上角新增班機或集合時間！</div>
+
+      <!-- Integrated Travel Prep Notes inside Itinerary Tab -->
+      <div class="pt-2 space-y-2.5">
+        <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
+          <div>
+            <h3 class="text-sm font-bold text-[#223242] flex items-center gap-1.5">
+              <i data-lucide="sticky-note" class="w-4 h-4 text-[#6FB5E0]"></i>
+              <span>行程準備筆記</span>
+            </h3>
+            <p class="text-xs text-[#647B8F]">租車資訊、預約代號、連結與行前清單</p>
+          </div>
+          <button id="open-note-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] border border-[#B5E2FA] transition-colors shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增筆記
+          </button>
+        </div>
+
+        <div class="bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
+          <div id="notes-list" class="divide-y divide-[#EBF5FA]"></div>
+          <div id="notes-empty" class="hidden py-8 text-center text-sm text-[#88A3B8]">尚未新增準備筆記</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 聯絡電話 -->
+    <section id="view-contacts" class="hidden space-y-3">
+      <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#223242]">旅遊聯絡電話</h2>
+          <p class="text-xs text-[#647B8F]">緊急求助、飯店櫃檯、包車司機與旅伴電話</p>
+        </div>
+        <button id="open-contact-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] transition-colors shrink-0">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增聯絡人
+        </button>
+      </div>
+
+      <div class="bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
+        <div id="contacts-list" class="divide-y divide-[#EBF5FA]"></div>
+        <div id="contacts-empty" class="hidden py-10 text-center text-sm text-[#88A3B8]">尚未新增聯絡電話</div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 旅遊日記 -->
+    <section id="view-diary" class="hidden space-y-3">
+      <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#223242]">旅遊日記</h2>
+          <p class="text-xs text-[#647B8F]">隨時記下旅途心情、美食心得與小插曲</p>
+        </div>
+        <button id="open-diary-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] transition-colors shrink-0">
+          <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>寫一篇日記
+        </button>
+      </div>
+
+      <div class="bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
+        <div id="diary-list" class="divide-y divide-[#EBF5FA]"></div>
+        <div id="diary-empty" class="hidden py-10 text-center text-sm text-[#88A3B8]">還沒有旅遊日記，點擊右上角寫下第一篇吧！</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (5 Tabs in exact requested order) -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#CBE7F5] grid grid-cols-5 h-16" aria-label="手機分頁導覽">
+    <button type="button" data-tab="list" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#37759E] font-semibold">
+      <i data-lucide="list" class="w-4 h-4"></i>
+      <span class="text-[11px]">記帳明細</span>
+    </button>
+    <button type="button" data-tab="settlement" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#647B8F] font-medium">
+      <i data-lucide="pie-chart" class="w-4 h-4"></i>
+      <span class="text-[11px]">分帳圖表</span>
+    </button>
+    <button type="button" data-tab="itinerary" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#647B8F] font-medium">
+      <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+      <span class="text-[11px]">行程表</span>
+    </button>
+    <button type="button" data-tab="contacts" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#647B8F] font-medium">
+      <i data-lucide="phone" class="w-4 h-4"></i>
+      <span class="text-[11px]">聯絡電話</span>
+    </button>
+    <button type="button" data-tab="diary" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#647B8F] font-medium">
+      <i data-lucide="book-open" class="w-4 h-4"></i>
+      <span class="text-[11px]">旅遊日記</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Expense Modal -->
+  <div id="expense-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-[#1D3E57]/30">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border-t sm:border border-[#CBE7F5] w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white px-5 py-3.5 border-b border-[#E6F4FB] flex items-center justify-between z-10">
+        <h2 id="modal-title" class="text-base font-bold text-[#223242]">新增旅遊記帳</h2>
+        <button id="close-modal-btn" type="button" class="p-1.5 rounded-lg text-[#88A3B8] hover:text-[#263442] hover:bg-[#EBF7FD]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="expense-form" class="p-5 space-y-4">
+        <input type="hidden" id="form-id" value="" />
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="form-datetime" class="block text-xs font-semibold text-[#4B6B84]">日期時間</label>
+            <button id="set-now-btn" type="button" class="text-xs font-medium text-[#37759E] hover:text-[#235475] flex items-center gap-1">
+              <i data-lucide="clock" class="w-3 h-3"></i>現在時間
+            </button>
+          </div>
+          <input id="form-datetime" type="datetime-local" required class="w-full px-3 py-2.5 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="form-category" class="block text-xs font-semibold text-[#4B6B84] mb-1">分類</label>
+            <select id="form-category" required class="sleek-select w-full pl-3 py-2.5 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0] cursor-pointer">
+              <option value="餐飲美食">餐飲美食</option>
+              <option value="交通移動">交通移動</option>
+              <option value="住宿飯店">住宿飯店</option>
+              <option value="景點門票">景點門票</option>
+              <option value="購物伴手禮">購物伴手禮</option>
+              <option value="其他">其他（自填）</option>
+            </select>
+          </div>
+          <div>
+            <label for="form-amount" class="block text-xs font-semibold text-[#4B6B84] mb-1">金額 (NT$)</label>
+            <input id="form-amount" type="text" inputmode="decimal" required placeholder="0" class="w-full px-3 py-2.5 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0] tabular-nums font-semibold text-[#223242]" />
+          </div>
+        </div>
+
+        <div id="custom-category-wrap" class="hidden">
+          <label for="form-custom-category" class="block text-xs font-semibold text-[#4B6B84] mb-1">自訂分類名稱</label>
+          <input id="form-custom-category" type="text" placeholder="請輸入分類小項目（例如：藥妝、寄物、網卡）" class="w-full px-3 py-2 text-sm bg-[#E8F6FD] border border-[#B5E2FA] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+
+        <div>
+          <label for="form-item" class="block text-xs font-semibold text-[#4B6B84] mb-1">項目</label>
+          <input id="form-item" type="text" required placeholder="例如：居酒屋晚餐、機場快線" class="w-full px-3 py-2.5 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 focus:border-[#6FB5E0]" />
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-[#4B6B84] mb-1.5">付款方式</span>
+          <div class="grid grid-cols-3 gap-2" id="payment-method-group">
+            <button type="button" data-payment="現金" class="payment-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors flex items-center justify-center gap-1">
+              <i data-lucide="banknote" class="w-4 h-4"></i>現金
+            </button>
+            <button type="button" data-payment="信用卡" class="payment-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors flex items-center justify-center gap-1">
+              <i data-lucide="credit-card" class="w-4 h-4"></i>信用卡
+            </button>
+            <button type="button" data-payment="其他" class="payment-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors flex items-center justify-center gap-1">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>其他
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-[#4B6B84] mb-1.5">付款者</span>
+          <div class="grid grid-cols-3 gap-2" id="payer-group">
+            <button type="button" data-payer="A" class="payer-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">A</button>
+            <button type="button" data-payer="E" class="payer-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">E</button>
+            <button type="button" data-payer="阿嬤" class="payer-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">阿嬤</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-[#4B6B84] mb-1.5">使用者</span>
+          <div class="grid grid-cols-4 gap-2" id="users-group">
+            <button type="button" id="user-all-btn" class="py-2.5 px-2 rounded-lg text-sm font-semibold border transition-colors flex items-center justify-center">All</button>
+            <button type="button" data-user="A" class="user-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">A</button>
+            <button type="button" data-user="E" class="user-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">E</button>
+            <button type="button" data-user="阿嬤" class="user-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">阿嬤</button>
+          </div>
+          <p id="users-error" class="hidden text-xs text-[#C75A6E] mt-1 font-medium">請至少選擇一位使用者</p>
+          <div class="mt-2 px-3 py-1.5 rounded-lg bg-[#F5FAFD] border border-[#D4EAF7] text-xs text-[#5E7C94] flex items-center justify-between">
+            <span>分攤預覽</span>
+            <span id="split-preview-text" class="font-semibold text-[#37759E] tabular-nums">請輸入金額</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="form-note" class="block text-xs font-semibold text-[#4B6B84] mb-1">備註（選填）</label>
+          <input id="form-note" type="text" placeholder="例如：含稅、先刷卡後給現金..." class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+
+        <div class="pt-3 border-t border-[#E6F4FB] flex items-center justify-end gap-2">
+          <button id="cancel-modal-btn" type="button" class="px-4 py-2.5 rounded-lg text-sm font-medium text-[#647B8F] hover:bg-[#EBF7FD]">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1]">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile-Only Native-Style Bottom Sheet Calculator Keypad -->
+  <div id="mobile-calc-sheet" class="sm:hidden fixed inset-x-0 bottom-0 z-[60] hidden bg-[#E3F1FA] border-t border-[#B5E2FA] shadow-[0_-6px_24px_rgba(0,0,0,0.12)] px-2.5 pt-2 pb-4">
+    <div class="flex items-center justify-between px-1.5 pb-2">
+      <span id="calc-expr-display" class="text-sm font-mono font-semibold text-[#223242] truncate">0</span>
+      <button id="calc-close-btn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-[#37759E] border border-[#B5E2FA]">完成</button>
+    </div>
+    <div class="grid grid-cols-4 gap-1.5 text-base font-semibold">
+      <button type="button" data-calc="7" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">7</button>
+      <button type="button" data-calc="8" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">8</button>
+      <button type="button" data-calc="9" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">9</button>
+      <button type="button" data-calc="/" class="calc-key py-3 rounded-lg bg-[#CBE7F5] text-[#2F688E] shadow-[0_1px_0_rgba(0,0,0,0.08)] active:bg-[#B5E2FA]">÷</button>
+
+      <button type="button" data-calc="4" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">4</button>
+      <button type="button" data-calc="5" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">5</button>
+      <button type="button" data-calc="6" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">6</button>
+      <button type="button" data-calc="*" class="calc-key py-3 rounded-lg bg-[#CBE7F5] text-[#2F688E] shadow-[0_1px_0_rgba(0,0,0,0.08)] active:bg-[#B5E2FA]">×</button>
+
+      <button type="button" data-calc="1" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">1</button>
+      <button type="button" data-calc="2" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">2</button>
+      <button type="button" data-calc="3" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">3</button>
+      <button type="button" data-calc="-" class="calc-key py-3 rounded-lg bg-[#CBE7F5] text-[#2F688E] shadow-[0_1px_0_rgba(0,0,0,0.08)] active:bg-[#B5E2FA]">−</button>
+
+      <button type="button" data-calc="C" class="calc-key py-3 rounded-lg bg-[#FCE8EC] text-[#B85068] shadow-[0_1px_0_rgba(0,0,0,0.08)] active:bg-[#F7D4DC]">C</button>
+      <button type="button" data-calc="0" class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">0</button>
+      <button type="button" data-calc="." class="calc-key py-3 rounded-lg bg-white text-[#223242] shadow-[0_1px_0_rgba(0,0,0,0.1)] active:bg-[#D6EEFA]">.</button>
+      <button type="button" data-calc="+" class="calc-key py-3 rounded-lg bg-[#CBE7F5] text-[#2F688E] shadow-[0_1px_0_rgba(0,0,0,0.08)] active:bg-[#B5E2FA]">+</button>
+
+      <button type="button" data-calc="DEL" class="calc-key col-span-2 py-2.5 rounded-lg bg-[#D6EAF7] text-[#375E7A] shadow-[0_1px_0_rgba(0,0,0,0.08)] active:bg-[#C0E0F4]">⌫ 倒退</button>
+      <button type="button" data-calc="=" class="calc-key col-span-2 py-2.5 rounded-lg bg-[#6FB5E0] text-white shadow-[0_1px_0_rgba(0,0,0,0.12)] active:bg-[#57A2D1]">= 等於</button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Itinerary Modal -->
+  <div id="itinerary-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-[#1D3E57]/30">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border-t sm:border border-[#CBE7F5] w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#E6F4FB] pb-3">
+        <h3 id="itinerary-modal-title" class="text-base font-bold text-[#223242]">新增行程</h3>
+        <button id="close-itinerary-modal-btn" type="button" class="p-1 text-[#88A3B8] hover:text-[#263442]"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="itinerary-form" class="space-y-3">
+        <input type="hidden" id="itinerary-id" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="itinerary-datetime" class="block text-xs font-semibold text-[#4B6B84] mb-1">日期時間</label>
+            <input id="itinerary-datetime" type="datetime-local" required class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+          </div>
+          <div>
+            <label for="itinerary-type" class="block text-xs font-semibold text-[#4B6B84] mb-1">類型</label>
+            <select id="itinerary-type" class="sleek-select w-full pl-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40">
+              <option value="班機">班機（重要）</option>
+              <option value="集合">集合</option>
+              <option value="行程">行程</option>
+              <option value="交通">交通</option>
+              <option value="住宿">住宿</option>
+              <option value="餐飲">餐飲</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="itinerary-title" class="block text-xs font-semibold text-[#4B6B84] mb-1">行程標題</label>
+          <input id="itinerary-title" type="text" required placeholder="例如：去程班機 BR132、飯店大廳集合" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+        <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#FDF0F3] border border-[#F4C8D4] cursor-pointer">
+          <input id="itinerary-important" type="checkbox" class="rounded text-[#D96B84] focus:ring-[#E88A9E]" />
+          <span class="text-xs font-semibold text-[#B85068]">標記為重要行程（粉紅色醒目顯示）</span>
+        </label>
+        <div>
+          <label for="itinerary-map" class="block text-xs font-semibold text-[#4B6B84] mb-1">地圖 / 相關連結（選填）</label>
+          <input id="itinerary-map" type="url" placeholder="https://maps.google.com/..." class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+        <div>
+          <label for="itinerary-note" class="block text-xs font-semibold text-[#4B6B84] mb-1">備註（選填）</label>
+          <input id="itinerary-note" type="text" placeholder="例如：第二航廈、提前 2 小時報到" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#E6F4FB]">
+          <button id="cancel-itinerary-btn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-[#647B8F] hover:bg-[#EBF7FD]">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1]">儲存行程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Prep Note Modal (Used inside 行程表) -->
+  <div id="note-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-[#1D3E57]/30">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border-t sm:border border-[#CBE7F5] w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#E6F4FB] pb-3">
+        <h3 id="note-modal-title" class="text-base font-bold text-[#223242]">新增行程筆記</h3>
+        <button id="close-note-modal-btn" type="button" class="p-1 text-[#88A3B8] hover:text-[#263442]"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="note-form" class="space-y-3">
+        <input type="hidden" id="note-id" value="" />
+        <div>
+          <label for="note-title" class="block text-xs font-semibold text-[#4B6B84] mb-1">筆記標題</label>
+          <input id="note-title" type="text" required placeholder="例如：租車預約資訊、保險單號、必帶清單" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="note-link-label" class="block text-xs font-semibold text-[#4B6B84] mb-1">連結名稱（選填）</label>
+            <input id="note-link-label" type="text" placeholder="例如：租車訂單頁" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+          </div>
+          <div>
+            <label for="note-link-url" class="block text-xs font-semibold text-[#4B6B84] mb-1">相關網址（選填）</label>
+            <input id="note-link-url" type="url" placeholder="https://..." class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+          </div>
+        </div>
+        <div>
+          <label for="note-content" class="block text-xs font-semibold text-[#4B6B84] mb-1">筆記內容（貼上網址也會自動轉為連結）</label>
+          <textarea id="note-content" rows="5" required placeholder="寫下取車地點、預約代號、注意事項或任何網址..." class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#E6F4FB]">
+          <button id="cancel-note-btn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-[#647B8F] hover:bg-[#EBF7FD]">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1]">儲存筆記</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Contact Modal -->
+  <div id="contact-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-[#1D3E57]/30">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border-t sm:border border-[#CBE7F5] w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#E6F4FB] pb-3">
+        <h3 id="contact-modal-title" class="text-base font-bold text-[#223242]">新增聯絡電話</h3>
+        <button id="close-contact-modal-btn" type="button" class="p-1 text-[#88A3B8] hover:text-[#263442]"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="contact-form" class="space-y-3">
+        <input type="hidden" id="contact-id" value="" />
+        <div>
+          <label for="contact-name" class="block text-xs font-semibold text-[#4B6B84] mb-1">名稱 / 單位</label>
+          <input id="contact-name" type="text" required placeholder="例如：溫泉飯店櫃檯、包車司機" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="contact-category" class="block text-xs font-semibold text-[#4B6B84] mb-1">類型</label>
+            <select id="contact-category" class="sleek-select w-full pl-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40">
+              <option value="住宿">住宿</option>
+              <option value="交通">交通</option>
+              <option value="緊急">緊急</option>
+              <option value="旅伴">旅伴</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div>
+            <label for="contact-phone" class="block text-xs font-semibold text-[#4B6B84] mb-1">電話號碼</label>
+            <input id="contact-phone" type="tel" required placeholder="0912-345-678" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40 tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label for="contact-note" class="block text-xs font-semibold text-[#4B6B84] mb-1">備註（選填）</label>
+          <input id="contact-note" type="text" placeholder="例如：入住時間 15:00、中文可通" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#E6F4FB]">
+          <button id="cancel-contact-btn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-[#647B8F] hover:bg-[#EBF7FD]">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1]">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Diary Modal -->
+  <div id="diary-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-[#1D3E57]/30">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border-t sm:border border-[#CBE7F5] w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#E6F4FB] pb-3">
+        <h3 id="diary-modal-title" class="text-base font-bold text-[#223242]">寫一篇旅遊日記</h3>
+        <button id="close-diary-modal-btn" type="button" class="p-1 text-[#88A3B8] hover:text-[#263442]"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="diary-form" class="space-y-3">
+        <input type="hidden" id="diary-id" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="diary-datetime" class="block text-xs font-semibold text-[#4B6B84] mb-1">日期時間</label>
+            <input id="diary-datetime" type="datetime-local" required class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+          </div>
+          <div>
+            <label for="diary-author" class="block text-xs font-semibold text-[#4B6B84] mb-1">記錄者</label>
+            <select id="diary-author" class="sleek-select w-full pl-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40">
+              <option value="A">A</option>
+              <option value="E">E</option>
+              <option value="阿嬤">阿嬤</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label for="diary-title" class="block text-xs font-semibold text-[#4B6B84] mb-1">標題 / 地點</label>
+            <input id="diary-title" type="text" required placeholder="例如：嵐山散步與抹茶冰" class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+          </div>
+          <div>
+            <label for="diary-weather" class="block text-xs font-semibold text-[#4B6B84] mb-1">天氣 / 心情</label>
+            <select id="diary-weather" class="sleek-select w-full pl-2.5 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40">
+              <option value="☀️ 晴朗">☀️ 晴朗</option>
+              <option value="🌤️ 晴時多雲">🌤️ 晴時多雲</option>
+              <option value="⛅ 多雲">⛅ 多雲</option>
+              <option value="🌬️ 微風舒適">🌬️ 微風舒適</option>
+              <option value="🌧️ 下雨">🌧️ 下雨</option>
+              <option value="⛈️ 雷陣雨">⛈️ 雷陣雨</option>
+              <option value="❄️ 下雪">❄️ 下雪</option>
+              <option value="✨ 開心充實">✨ 開心充實</option>
+              <option value="🥰 幸福滿滿">🥰 幸福滿滿</option>
+              <option value="😆 超好笑">😆 超好笑</option>
+              <option value="😋 美食大滿足">😋 美食大滿足</option>
+              <option value="🛍️ 買到剁手">🛍️ 買到剁手</option>
+              <option value="😴 好累但值得">😴 好累但值得</option>
+              <option value="🥺 有點小插曲">🥺 有點小插曲</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="diary-content" class="block text-xs font-semibold text-[#4B6B84] mb-1">日記內容</label>
+          <textarea id="diary-content" rows="4" required placeholder="寫下今天的趣事、風景或心得..." class="w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#E6F4FB]">
+          <button id="cancel-diary-btn" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-[#647B8F] hover:bg-[#EBF7FD]">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1]">儲存日記</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Action Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1D3E57]/30">
+    <div class="bg-white rounded-xl shadow-xl border border-[#CBE7F5] w-full max-w-sm p-5 space-y-4">
+      <div>
+        <h3 id="confirm-title" class="text-base font-bold text-[#223242]">確認操作</h3>
+        <p id="confirm-message" class="text-sm text-[#647B8F] mt-1"></p>
+        <input id="confirm-input" type="text" class="hidden mt-3 w-full px-3 py-2 text-sm bg-[#F5FAFD] border border-[#D4EAF7] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E6F4FB]">
+        <button id="confirm-cancel-btn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-medium text-[#647B8F] hover:bg-[#EBF7FD]">取消</button>
+        <button id="confirm-ok-btn" type="button" class="px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-[#D67C8D] hover:bg-[#BF6274]">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Constants & Configuration
+    const MEMBERS = ['A', 'E', '阿嬤'];
+    const PRESET_CATEGORIES = ['餐飲美食', '交通移動', '住宿飯店', '景點門票', '購物伴手禮'];
+    const EN_WEEKDAYS = ['Sun.', 'Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.'];
+    const STORAGE_KEY = 'travel_expense_tracker_v1';
+    const TRIP_NAME_KEY = 'travel_expense_trip_name_v1';
+    const ITINERARY_KEY = 'travel_handbook_itinerary_v1';
+    const CONTACTS_KEY = 'travel_handbook_contacts_v1';
+    const DIARY_KEY = 'travel_handbook_diary_v1';
+    const NOTES_KEY = 'travel_handbook_notes_v1';
+
+    const CATEGORY_COLORS = {
+      '餐飲美食': '#EB99A8',
+      '交通移動': '#8EC5E8',
+      '住宿飯店': '#9DA8D6',
+      '景點門票': '#EDD092',
+      '購物伴手禮': '#C9A2CC',
+      '其他': '#9CC5D8'
+    };
+
+    const ITINERARY_BADGE = {
+      '班機': 'bg-[#FCE4EA] text-[#B85068] border-[#F4C4D0]',
+      '集合': 'bg-[#FAF3D6] text-[#806F37] border-[#ECE0AE]',
+      '行程': 'bg-[#E8F6FD] text-[#37759E] border-[#B5E2FA]',
+      '交通': 'bg-[#F0F7FB] text-[#4E6C82] border-[#CBE7F5]',
+      '住宿': 'bg-[#E6E8F7] text-[#4E5485] border-[#C9CDEA]',
+      '餐飲': 'bg-[#FDF0F3] text-[#A85566] border-[#F2CFD7]'
+    };
+
+    const PAYER_BADGE_CLASS = 'bg-[#F0F6FA] text-[#4E6C82] border border-[#D4E7F2]';
+
+    const USER_BADGE_CLASSES = {
+      'All': 'bg-[#FAF3D6] text-[#806F37] border border-[#ECE0AE]',
+      'A': 'bg-[#DCF0FC] text-[#2F688E] border border-[#B5E2FA]',
+      'E': 'bg-[#3D6482] text-white border border-[#2F5069]',
+      '阿嬤': 'bg-[#E3E5F5] text-[#535888] border border-[#C8CCE8]'
+    };
+
+    function normalizeMemberName(name) {
+      if (name === 'Andy') return 'A';
+      if (name === 'Ellen') return 'E';
+      return name;
+    }
+
+    function createSampleExpenses() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const d1 = new Date(now.getTime() - 1000 * 60 * 60 * 26);
+      const d2 = new Date(now.getTime() - 1000 * 60 * 60 * 20);
+      const d3 = new Date(now.getTime() - 1000 * 60 * 60 * 15);
+      const d4 = new Date(now.getTime() - 1000 * 60 * 60 * 5);
+      const d5 = new Date(now.getTime() - 1000 * 60 * 60 * 2);
+
+      return [
+        { id: 'exp_sample_1', datetime: fmt(d1), category: '交通移動', subCategory: '', item: '機場快線來回車票', amount: 1350, paymentMethod: '信用卡', payer: 'A', users: ['A', 'E', '阿嬤'], note: '早鳥優惠票' },
+        { id: 'exp_sample_2', datetime: fmt(d2), category: '住宿飯店', subCategory: '', item: '溫泉飯店一泊二食（尾款）', amount: 9600, paymentMethod: '信用卡', payer: 'E', users: ['A', 'E', '阿嬤'], note: '' },
+        { id: 'exp_sample_3', datetime: fmt(d3), category: '餐飲美食', subCategory: '', item: '商店街手沖咖啡與甜點', amount: 520, paymentMethod: '現金', payer: 'E', users: ['A', 'E'], note: '' },
+        { id: 'exp_sample_4', datetime: fmt(d4), category: '購物伴手禮', subCategory: '', item: '傳統老店伴手禮盒', amount: 1800, paymentMethod: '現金', payer: '阿嬤', users: ['阿嬤'], note: '送親友' },
+        { id: 'exp_sample_5', datetime: fmt(d5), category: '其他', subCategory: '網卡通訊', item: '5日上網卡', amount: 650, paymentMethod: '其他', payer: 'A', users: ['A', 'E'], note: 'eSIM' }
+      ];
+    }
+
+    function createSampleItinerary() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const d1 = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const tomorrow = new Date(now.getTime() + 86400000);
+      const d2 = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`;
+      return [
+        { id: 'iti_1', datetime: `${d1}T07:30`, type: '集合', title: '機場第二航廈 3 號櫃檯集合', isImportant: false, mapUrl: 'https://maps.google.com', note: '帶護照、登機證與行動電源' },
+        { id: 'iti_2', datetime: `${d1}T09:45`, type: '班機', title: '去程班機 BR132 起飛', isImportant: true, mapUrl: '', note: '提前 2 小時辦理報到，登機門 B6' },
+        { id: 'iti_3', datetime: `${d1}T15:00`, type: '住宿', title: '溫泉飯店 Check-in', isImportant: false, mapUrl: 'https://maps.google.com', note: '預約晚餐時段 18:30' },
+        { id: 'iti_4', datetime: `${d2}T09:00`, type: '行程', title: '嵐山小火車 & 竹林步道', isImportant: false, mapUrl: 'https://maps.google.com', note: '09:30 發車，提早 15 分鐘到月台' }
+      ];
+    }
+
+    function createSampleContacts() {
+      return [
+        { id: 'cnt_1', name: '當地報警 / 緊急救援', category: '緊急', phone: '110 / 119', note: '緊急狀況聯絡' },
+        { id: 'cnt_2', name: '溫泉飯店櫃檯', category: '住宿', phone: '+81-75-000-1234', note: 'Check-in 15:00' },
+        { id: 'cnt_3', name: '旅外國人急難救助', category: '緊急', phone: '+886-800-085-095', note: '24小時專線' }
+      ];
+    }
+
+    function createSampleDiary() {
+      return [
+        { id: 'dry_1', datetime: getCurrentLocalDatetime(), author: 'A', title: '旅程第一天！順利抵達', weather: '☀️ 晴朗', content: '大家集合後搭機場快線出發，阿嬤精神很好，晚上去吃期待已久的溫泉晚餐！' }
+      ];
+    }
+
+    function createSampleNotes() {
+      return [
+        {
+          id: 'note_1',
+          title: '租車預約與取車資訊',
+          linkLabel: '租車訂單查詢',
+          linkUrl: 'https://maps.google.com',
+          content: '取車地點：機場租車中心 2 號櫃檯\n預約代號：RENT-2026-889\n必備證件：護照、台灣駕照正本、日文譯本\n保險：已加保全險（含道路救援）'
+        },
+        {
+          id: 'note_2',
+          title: '行前重要檢查清單',
+          linkLabel: '',
+          linkUrl: '',
+          content: '1. 護照效期 6 個月以上\n2. 網卡 / eSIM 安裝完成\n3. 日幣現金、雙幣信用卡\n4. 阿嬤的常備藥與保溫瓶'
+        }
+      ];
+    }
+
+    // Application State
+    let state = {
+      tripName: '家族旅遊手冊',
+      expenses: [],
+      itinerary: [],
+      contacts: [],
+      diary: [],
+      notes: [],
+      activeTab: 'list',
+      filters: { search: '', field: 'ALL', sub: 'ALL' },
+      form: { paymentMethod: '現金', payer: 'A', users: ['A', 'E', '阿嬤'], calcExpr: '' },
+      charts: { daily: null, category: null, member: null }
+    };
+
+    function loadState() {
+      try {
+        const savedTrip = localStorage.getItem(TRIP_NAME_KEY);
+        if (savedTrip) state.tripName = savedTrip;
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.expenses = parsed.map((e) => {
+              const isPreset = PRESET_CATEGORIES.includes(e.category);
+              return {
+                ...e,
+                category: isPreset ? e.category : '其他',
+                subCategory: isPreset ? (e.subCategory || '') : (e.subCategory || (e.category !== '其他' && e.category !== '其他雜支' ? e.category : '')),
+                payer: normalizeMemberName(e.payer),
+                users: Array.isArray(e.users) ? e.users.map(normalizeMemberName) : [],
+                note: e.note || ''
+              };
+            });
+          }
+        } else {
+          state.expenses = createSampleExpenses();
+        }
+
+        const rawIti = localStorage.getItem(ITINERARY_KEY);
+        state.itinerary = rawIti ? JSON.parse(rawIti) : createSampleItinerary();
+
+        const rawContacts = localStorage.getItem(CONTACTS_KEY);
+        state.contacts = rawContacts ? JSON.parse(rawContacts) : createSampleContacts();
+
+        const rawDiary = localStorage.getItem(DIARY_KEY);
+        state.diary = rawDiary ? JSON.parse(rawDiary) : createSampleDiary();
+
+        const rawNotes = localStorage.getItem(NOTES_KEY);
+        state.notes = rawNotes ? JSON.parse(rawNotes) : createSampleNotes();
+      } catch (e) {
+        if (!state.expenses.length) state.expenses = createSampleExpenses();
+        if (!state.itinerary.length) state.itinerary = createSampleItinerary();
+        if (!state.contacts.length) state.contacts = createSampleContacts();
+        if (!state.diary.length) state.diary = createSampleDiary();
+        if (!state.notes.length) state.notes = createSampleNotes();
+      }
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.expenses));
+        localStorage.setItem(TRIP_NAME_KEY, state.tripName);
+        localStorage.setItem(ITINERARY_KEY, JSON.stringify(state.itinerary));
+        localStorage.setItem(CONTACTS_KEY, JSON.stringify(state.contacts));
+        localStorage.setItem(DIARY_KEY, JSON.stringify(state.diary));
+        localStorage.setItem(NOTES_KEY, JSON.stringify(state.notes));
+      } catch (e) {}
+    }
+
+    // Utility Helpers
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function linkifyText(str) {
+      const escaped = escapeHtml(str);
+      return escaped.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-[#37759E] underline hover:text-[#235475] break-all">${url}</a>`;
+      });
+    }
+
+    function formatCurrency(num) {
+      const val = Number(num) || 0;
+      return 'NT$ ' + val.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+    }
+
+    function getCurrentLocalDatetime() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function getUIDateParts(dtStr) {
+      if (!dtStr) return { dateLine: '—', timeLine: '' };
+      const [datePart, timePart] = dtStr.split('T');
+      if (!datePart) return { dateLine: dtStr, timeLine: '' };
+      const parts = datePart.split('-');
+      if (parts.length !== 3) return { dateLine: dtStr, timeLine: '' };
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const wd = isNaN(d.getTime()) ? '' : EN_WEEKDAYS[d.getDay()];
+      return {
+        dateLine: `${parts[1]}/${parts[2]} ${wd}`.trim(),
+        timeLine: timePart || ''
+      };
+    }
+
+    function formatExcelDatetime(dtStr) {
+      if (!dtStr) return '—';
+      const [datePart, timePart] = dtStr.split('T');
+      if (!datePart) return dtStr;
+      const parts = datePart.split('-');
+      if (parts.length !== 3) return dtStr;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const wd = isNaN(d.getTime()) ? '' : EN_WEEKDAYS[d.getDay()];
+      return `${parts[0]}/${parts[1]}/${parts[2]} ${wd} ${timePart || ''}`.trim();
+    }
+
+    function getCategoryDisplay(exp) {
+      if (exp.category === '其他' && exp.subCategory) return `其他·${exp.subCategory}`;
+      return exp.category;
+    }
+
+    function formatUsersLabel(users) {
+      if (!Array.isArray(users) || users.length === 0) return '—';
+      if (MEMBERS.every((m) => users.includes(m))) return 'All';
+      return users.join('、');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error' ? 'bg-[#C75A6E] text-white' : 'bg-[#223242] text-white';
+      toast.className = `pointer-events-auto px-3.5 py-2 rounded-lg shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 -translate-y-2 opacity-0 ${colors}`;
+      toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+      requestAnimationFrame(() => toast.classList.remove('-translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('-translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function evaluateCalcExpression(expr) {
+      const cleaned = String(expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/[^0-9+\-*/.]/g, '');
+      if (!cleaned) return 0;
+      const tokens = cleaned.match(/(\d+(?:\.\d+)?|\.\d+|[+\-*/])/g);
+      if (!tokens || tokens.length === 0) return 0;
+      while (tokens.length > 0 && ['+', '-', '*', '/'].includes(tokens[tokens.length - 1])) tokens.pop();
+      if (tokens.length === 0) return 0;
+
+      const stack = [];
+      let i = 0;
+      while (i < tokens.length) {
+        const t = tokens[i];
+        if (t === '*' || t === '/') {
+          const prev = Number(stack.pop()) || 0;
+          const next = Number(tokens[i + 1]) || 0;
+          stack.push(t === '*' ? prev * next : (next === 0 ? 0 : prev / next));
+          i += 2;
+        } else {
+          stack.push(t);
+          i += 1;
+        }
+      }
+      let result = Number(stack[0]) || 0;
+      for (let j = 1; j < stack.length; j += 2) {
+        const op = stack[j], val = Number(stack[j + 1]) || 0;
+        if (op === '+') result += val;
+        else if (op === '-') result -= val;
+      }
+      return Math.round(result * 100) / 100;
+    }
+
+    function handleCalcKey(key) {
+      let expr = state.form.calcExpr || '';
+      if (key === 'C') expr = '';
+      else if (key === 'DEL') expr = expr.slice(0, -1);
+      else if (key === '=') {
+        const res = evaluateCalcExpression(expr);
+        expr = res > 0 ? String(res) : '';
+      } else if (['+', '-', '*', '/'].includes(key)) {
+        if (!expr) return;
+        const lastChar = expr.slice(-1);
+        expr = ['+', '-', '*', '/'].includes(lastChar) ? expr.slice(0, -1) + key : expr + key;
+      } else if (key === '.') {
+        const lastSeg = expr.split(/[+\-*/]/).pop();
+        if (!lastSeg.includes('.')) expr += lastSeg === '' ? '0.' : '.';
+      } else {
+        expr += key;
+      }
+      state.form.calcExpr = expr;
+      const pretty = expr.replace(/\*/g, '×').replace(/\//g, '÷');
+      document.getElementById('calc-expr-display').textContent = pretty || '0';
+      document.getElementById('form-amount').value = pretty;
+      updateSplitPreview();
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal({ title, message, okText = '確認', isDanger = true, showInput = false, defaultValue = '', onConfirm }) {
+      const modal = document.getElementById('confirm-modal');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const inputEl = document.getElementById('confirm-input');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      okBtn.textContent = okText;
+      okBtn.className = isDanger
+        ? 'px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-[#D67C8D] hover:bg-[#BF6274]'
+        : 'px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1]';
+
+      if (showInput) {
+        inputEl.classList.remove('hidden');
+        inputEl.value = defaultValue;
+        setTimeout(() => inputEl.focus(), 50);
+      } else {
+        inputEl.classList.add('hidden');
+      }
+      confirmCallback = onConfirm;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    // Tab Switching (5 Tabs: list, settlement, itinerary, contacts, diary)
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['list', 'settlement', 'itinerary', 'contacts', 'diary'].forEach((t) => {
+        const el = document.getElementById(`view-${t}`);
+        if (t === tabName) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.desktop-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'desktop-tab-btn py-2.5 text-sm font-semibold border-b-2 border-[#6FB5E0] text-[#37759E] flex items-center gap-1.5 whitespace-nowrap transition-colors'
+          : 'desktop-tab-btn py-2.5 text-sm font-medium border-b-2 border-transparent text-[#647B8F] hover:text-[#263442] flex items-center gap-1.5 whitespace-nowrap transition-colors';
+      });
+
+      document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#37759E] font-semibold'
+          : 'mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-[#647B8F] font-medium';
+      });
+
+      if (tabName === 'settlement') renderSettlementView();
+      if (tabName === 'itinerary') { renderItinerary(); renderNotes(); }
+      if (tabName === 'contacts') renderContacts();
+      if (tabName === 'diary') renderDiary();
+    }
+
+    function updateSubFilterOptions() {
+      const field = state.filters.field;
+      const select = document.getElementById('filter-sub');
+      const currentVal = state.filters.sub;
+      let options = [{ value: 'ALL', label: '全部子項目' }];
+
+      if (field === 'datetime') {
+        const dates = [...new Set(state.expenses.map((e) => (e.datetime || '').slice(0, 10)).filter(Boolean))].sort().reverse();
+        options = [{ value: 'ALL', label: '全部日期' }, ...dates.map((d) => ({ value: d, label: getUIDateParts(d + 'T00:00').dateLine }))];
+      } else if (field === 'category') {
+        const cats = [...new Set(state.expenses.map((e) => getCategoryDisplay(e)))];
+        options = [{ value: 'ALL', label: '全部分類' }, ...cats.map((c) => ({ value: c, label: c }))];
+      } else if (field === 'item') {
+        const items = [...new Set(state.expenses.map((e) => e.item).filter(Boolean))];
+        options = [{ value: 'ALL', label: '全部項目' }, ...items.map((it) => ({ value: it, label: it }))];
+      } else if (field === 'amount') {
+        options = [
+          { value: 'ALL', label: '全部金額' },
+          { value: 'lt500', label: 'NT$ 500 以下' },
+          { value: '500to2000', label: 'NT$ 500 - 2,000' },
+          { value: 'gt2000', label: 'NT$ 2,000 以上' }
+        ];
+      } else if (field === 'paymentMethod') {
+        options = [{ value: 'ALL', label: '全部付款方式' }, { value: '現金', label: '現金' }, { value: '信用卡', label: '信用卡' }, { value: '其他', label: '其他' }];
+      } else if (field === 'payer') {
+        options = [{ value: 'ALL', label: '全部付款者' }, ...MEMBERS.map((m) => ({ value: m, label: m }))];
+      } else if (field === 'users') {
+        options = [{ value: 'ALL', label: '全部使用者' }, { value: 'All', label: 'All' }, ...MEMBERS.map((m) => ({ value: m, label: m }))];
+      } else if (field === 'perPerson') {
+        options = [
+          { value: 'ALL', label: '全部每人分攤' },
+          { value: 'lt500', label: '每人 500 以下' },
+          { value: '500to1500', label: '每人 500 - 1,500' },
+          { value: 'gt1500', label: '每人 1,500 以上' }
+        ];
+      }
+
+      select.innerHTML = options.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+      const exists = options.some((o) => o.value === currentVal);
+      select.value = exists ? currentVal : 'ALL';
+      if (!exists) state.filters.sub = 'ALL';
+    }
+
+    function getFilteredExpenses() {
+      const { search, field, sub } = state.filters;
+      const q = search.trim().toLowerCase();
+
+      return state.expenses
+        .filter((item) => {
+          if (q && !item.item.toLowerCase().includes(q) && !(item.note || '').toLowerCase().includes(q) && !(item.subCategory || '').toLowerCase().includes(q)) return false;
+
+          if (field !== 'ALL' && sub !== 'ALL') {
+            const amt = Number(item.amount) || 0;
+            const users = Array.isArray(item.users) ? item.users : [];
+            const per = users.length > 0 ? amt / users.length : 0;
+
+            if (field === 'datetime' && (item.datetime || '').slice(0, 10) !== sub) return false;
+            if (field === 'category' && getCategoryDisplay(item) !== sub) return false;
+            if (field === 'item' && item.item !== sub) return false;
+            if (field === 'paymentMethod' && item.paymentMethod !== sub) return false;
+            if (field === 'payer' && item.payer !== sub) return false;
+            if (field === 'users') {
+              if (sub === 'All') {
+                if (!MEMBERS.every((m) => users.includes(m))) return false;
+              } else if (!users.includes(sub)) {
+                return false;
+              }
+            }
+            if (field === 'amount') {
+              if (sub === 'lt500' && amt >= 500) return false;
+              if (sub === '500to2000' && (amt < 500 || amt > 2000)) return false;
+              if (sub === 'gt2000' && amt <= 2000) return false;
+            }
+            if (field === 'perPerson') {
+              if (sub === 'lt500' && per >= 500) return false;
+              if (sub === '500to1500' && (per < 500 || per > 1500)) return false;
+              if (sub === 'gt1500' && per <= 1500) return false;
+            }
+          }
+          return true;
+        })
+        .sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
+    }
+
+    function calculateSettlement() {
+      const paid = { A: 0, E: 0, '阿嬤': 0 };
+      const share = { A: 0, E: 0, '阿嬤': 0 };
+      const solo = { A: 0, E: 0, '阿嬤': 0 };
+
+      state.expenses.forEach((exp) => {
+        const amt = Number(exp.amount) || 0;
+        if (paid[exp.payer] !== undefined) paid[exp.payer] += amt;
+        const users = Array.isArray(exp.users) && exp.users.length > 0 ? exp.users : [];
+        if (users.length > 0) {
+          const perPerson = amt / users.length;
+          users.forEach((u) => { if (share[u] !== undefined) share[u] += perPerson; });
+          if (users.length === 1 && solo[users[0]] !== undefined) solo[users[0]] += amt;
+        }
+      });
+
+      const net = {};
+      MEMBERS.forEach((m) => { net[m] = paid[m] - share[m]; });
+
+      const debtors = [], creditors = [];
+      MEMBERS.forEach((m) => {
+        const diff = Math.round(net[m] * 100) / 100;
+        if (diff < -0.5) debtors.push({ name: m, amount: -diff });
+        else if (diff > 0.5) creditors.push({ name: m, amount: diff });
+      });
+
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const d = debtors[i], c = creditors[j];
+        const amt = Math.min(d.amount, c.amount);
+        if (amt >= 1) transfers.push({ from: d.name, to: c.name, amount: Math.round(amt) });
+        d.amount -= amt;
+        c.amount -= amt;
+        if (d.amount < 0.5) i++;
+        if (c.amount < 0.5) j++;
+      }
+
+      return { paid, share, solo, net, transfers };
+    }
+
+    function renderKPIs() {
+      const total = state.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const count = state.expenses.length;
+      document.getElementById('kpi-total').textContent = formatCurrency(total);
+      document.getElementById('kpi-avg').textContent = `共 ${count} 筆`;
+    }
+
+    function renderExpenseList() {
+      updateSubFilterOptions();
+      const filtered = getFilteredExpenses();
+      const tbody = document.getElementById('expense-table-body');
+      const mobileList = document.getElementById('expense-mobile-list');
+      const emptyDesktop = document.getElementById('empty-state-desktop');
+      const emptyMobile = document.getElementById('empty-state-mobile');
+      const filterBar = document.getElementById('filter-status-bar');
+
+      const hasActiveFilter = state.filters.search || (state.filters.field !== 'ALL' && state.filters.sub !== 'ALL');
+      if (hasActiveFilter) {
+        filterBar.classList.remove('hidden');
+        const filteredSum = filtered.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        document.getElementById('filter-result-text').textContent = `篩選：${filtered.length} 筆，合計 ${formatCurrency(filteredSum)}`;
+      } else {
+        filterBar.classList.add('hidden');
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        emptyDesktop.classList.remove('hidden');
+        emptyMobile.classList.remove('hidden');
+        return;
+      }
+
+      emptyDesktop.classList.add('hidden');
+      emptyMobile.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map((exp) => {
+        const users = Array.isArray(exp.users) ? exp.users : [];
+        const isAll = MEMBERS.every((m) => users.includes(m));
+        const perPerson = users.length > 0 ? (Number(exp.amount) || 0) / users.length : 0;
+        const { dateLine, timeLine } = getUIDateParts(exp.datetime);
+
+        const userBadges = isAll
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${USER_BADGE_CLASSES['All']}">All</span>`
+          : users.map((u) => `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${USER_BADGE_CLASSES[u] || 'bg-gray-100 text-gray-700'}">${escapeHtml(u)}</span>`).join(' ');
+
+        const noteHtml = exp.note ? `<div class="text-xs text-[#88A3B8] mt-0.5 truncate max-w-[200px]">${escapeHtml(exp.note)}</div>` : '';
+
+        return `
+          <tr class="hover:bg-[#F5FAFD] transition-colors">
+            <td class="py-3 px-4 text-[#4B6B84] text-xs whitespace-nowrap tabular-nums leading-snug">
+              <div>${escapeHtml(dateLine)}</div>
+              <div class="text-[11px] text-[#88A3B8]">${escapeHtml(timeLine)}</div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-[#4E6C82]">${escapeHtml(getCategoryDisplay(exp))}</td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-[#223242]">${escapeHtml(exp.item)}</div>
+              ${noteHtml}
+            </td>
+            <td class="py-3 px-4 text-right font-bold text-[#223242] whitespace-nowrap tabular-nums">${formatCurrency(exp.amount)}</td>
+            <td class="py-3 px-4 text-[#647B8F] text-xs whitespace-nowrap">${escapeHtml(exp.paymentMethod)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${PAYER_BADGE_CLASS}">${escapeHtml(exp.payer)}</span>
+            </td>
+            <td class="py-3 px-4"><div class="flex flex-wrap gap-1">${userBadges}</div></td>
+            <td class="py-3 px-4 text-right text-[#647B8F] text-xs whitespace-nowrap tabular-nums">${formatCurrency(Math.round(perPerson))}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-action="edit" data-id="${escapeHtml(exp.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#37759E] hover:bg-[#E8F6FD] transition-colors" title="編輯">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-action="delete" data-id="${escapeHtml(exp.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#C75A6E] hover:bg-[#FDF0F3] transition-colors" title="刪除">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = filtered.map((exp) => {
+        const users = Array.isArray(exp.users) ? exp.users : [];
+        const isAll = MEMBERS.every((m) => users.includes(m));
+        const perPerson = users.length > 0 ? (Number(exp.amount) || 0) / users.length : 0;
+        const { dateLine, timeLine } = getUIDateParts(exp.datetime);
+
+        const userBadges = isAll
+          ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${USER_BADGE_CLASSES['All']}">All</span>`
+          : users.map((u) => `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${USER_BADGE_CLASSES[u] || 'bg-gray-100 text-gray-700'}">${escapeHtml(u)}</span>`).join('');
+
+        return `
+          <div class="px-3.5 py-3 hover:bg-[#F5FAFD] transition-colors">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="text-[11px] text-[#647B8F] tabular-nums leading-tight shrink-0 pt-0.5 w-16">
+                <div class="font-semibold text-[#4E6C82]">${escapeHtml(dateLine)}</div>
+                <div class="text-[#88A3B8]">${escapeHtml(timeLine)}</div>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] text-[#647B8F] font-medium">${escapeHtml(getCategoryDisplay(exp))}</div>
+                <div class="font-semibold text-[#223242] text-sm truncate">${escapeHtml(exp.item)}</div>
+                ${exp.note ? `<div class="text-xs text-[#88A3B8] mt-0.5 truncate">${escapeHtml(exp.note)}</div>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-base font-bold text-[#223242] tabular-nums">${formatCurrency(exp.amount)}</div>
+                <div class="text-[11px] text-[#88A3B8] tabular-nums">每人 ${formatCurrency(Math.round(perPerson))}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mt-2 pt-1.5">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="text-[#647B8F]">${escapeHtml(exp.paymentMethod)}</span>
+                <span class="px-1.5 py-0.5 rounded font-medium ${PAYER_BADGE_CLASS}">付：${escapeHtml(exp.payer)}</span>
+                <div class="flex items-center gap-1">${userBadges}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="edit" data-id="${escapeHtml(exp.id)}" class="px-2 py-1 rounded text-xs font-medium text-[#37759E] hover:bg-[#E8F6FD]">編輯</button>
+                <button type="button" data-action="delete" data-id="${escapeHtml(exp.id)}" class="px-2 py-1 rounded text-xs font-medium text-[#C75A6E] hover:bg-[#FDF0F3]">刪除</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons({ nodes: [tbody, mobileList] });
+    }
+
+    // Render Itinerary Grouped by Day (1 Day = 1 Card/Section, Flights & Important in Pink)
+    function renderItinerary() {
+      const container = document.getElementById('itinerary-days-container');
+      const emptyEl = document.getElementById('itinerary-empty');
+      const sorted = [...state.itinerary].sort((a, b) => (a.datetime || '').localeCompare(b.datetime || ''));
+
+      if (sorted.length === 0) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      // Group by YYYY-MM-DD
+      const dayGroups = {};
+      sorted.forEach((it) => {
+        const dayKey = (it.datetime || '').slice(0, 10) || '未定日期';
+        if (!dayGroups[dayKey]) dayGroups[dayKey] = [];
+        dayGroups[dayKey].push(it);
+      });
+
+      const dayKeys = Object.keys(dayGroups).sort();
+      container.innerHTML = dayKeys.map((dayKey, dayIdx) => {
+        const dayLabel = dayKey === '未定日期' ? '未定日期' : getUIDateParts(dayKey + 'T00:00').dateLine;
+        const itemsHtml = dayGroups[dayKey].map((it) => {
+          const { timeLine } = getUIDateParts(it.datetime);
+          const isHigh = Boolean(it.isImportant) || it.type === '班機';
+          const badgeClass = ITINERARY_BADGE[it.type] || 'bg-gray-100 text-gray-700 border-gray-200';
+          const rowBg = isHigh
+            ? 'bg-[#FDF0F3] hover:bg-[#FCE6EC] border-l-4 border-[#E88A9E]'
+            : 'hover:bg-[#F5FAFD]';
+          const timeColor = isHigh ? 'text-[#B85068]' : 'text-[#37759E]';
+          const titleColor = isHigh ? 'text-[#7A293B]' : 'text-[#223242]';
+
+          const mapHtml = it.mapUrl
+            ? `<a href="${escapeHtml(it.mapUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-white text-[#37759E] border border-[#B5E2FA] hover:bg-[#E8F6FD] transition-colors mt-1.5">
+                <i data-lucide="map-pin" class="w-3 h-3"></i>地圖 / 連結
+              </a>`
+            : '';
+
+          return `
+            <div class="px-4 py-3 flex items-start justify-between gap-3 transition-colors ${rowBg}">
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <div class="text-sm font-bold tabular-nums shrink-0 w-12 pt-0.5 ${timeColor}">
+                  ${escapeHtml(timeLine || '--:--')}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border ${badgeClass}">${escapeHtml(it.type)}</span>
+                    ${isHigh && it.type !== '班機' ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FCE4EA] text-[#B85068]">重要</span>` : ''}
+                    <span class="font-semibold text-sm ${titleColor}">${escapeHtml(it.title)}</span>
+                  </div>
+                  ${it.note ? `<div class="text-xs ${isHigh ? 'text-[#9E4F61]' : 'text-[#647B8F]'} mt-1">${escapeHtml(it.note)}</div>` : ''}
+                  ${mapHtml}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-itinerary-action="edit" data-id="${escapeHtml(it.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#37759E] hover:bg-white/80" title="編輯">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-itinerary-action="delete" data-id="${escapeHtml(it.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#C75A6E] hover:bg-white/80" title="刪除">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
+            <div class="bg-[#E8F6FD] px-4 py-2 border-b border-[#CBE7F5] flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-bold bg-[#6FB5E0] text-white">Day ${dayIdx + 1}</span>
+                <span class="text-sm font-bold text-[#223242] tabular-nums">${escapeHtml(dayLabel)}</span>
+              </div>
+              <span class="text-xs text-[#5E7C94]">${dayGroups[dayKey].length} 項行程</span>
+            </div>
+            <div class="divide-y divide-[#EBF5FA]">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons({ nodes: [container] });
+    }
+
+    function openItineraryModal(editId = null) {
+      const modal = document.getElementById('itinerary-modal');
+      document.getElementById('itinerary-form').reset();
+      if (editId) {
+        const it = state.itinerary.find((x) => x.id === editId);
+        if (!it) return;
+        document.getElementById('itinerary-modal-title').textContent = '編輯行程';
+        document.getElementById('itinerary-id').value = it.id;
+        document.getElementById('itinerary-datetime').value = it.datetime || getCurrentLocalDatetime();
+        document.getElementById('itinerary-type').value = it.type || '行程';
+        document.getElementById('itinerary-title').value = it.title;
+        document.getElementById('itinerary-important').checked = Boolean(it.isImportant) || it.type === '班機';
+        document.getElementById('itinerary-map').value = it.mapUrl || '';
+        document.getElementById('itinerary-note').value = it.note || '';
+      } else {
+        document.getElementById('itinerary-modal-title').textContent = '新增行程';
+        document.getElementById('itinerary-id').value = '';
+        document.getElementById('itinerary-datetime').value = getCurrentLocalDatetime();
+        document.getElementById('itinerary-type').value = '行程';
+        document.getElementById('itinerary-important').checked = false;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeItineraryModal() {
+      document.getElementById('itinerary-modal').classList.add('hidden');
+      document.getElementById('itinerary-modal').classList.remove('flex');
+    }
+
+    function renderSettlementView() {
+      renderKPIs();
+      const { paid, share, solo, net, transfers } = calculateSettlement();
+
+      const cardsEl = document.getElementById('member-summary-cards');
+      cardsEl.innerHTML = MEMBERS.map((m) => {
+        const n = Math.round(net[m]);
+        const statusText = n > 0 ? `應收回 ${formatCurrency(n)}` : n < 0 ? `應支付 ${formatCurrency(-n)}` : '已結清';
+        const statusClass = n > 0 ? 'text-[#37759E]' : n < 0 ? 'text-[#C75A6E]' : 'text-[#88A3B8]';
+
+        return `
+          <div class="p-4 sm:p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-base text-[#223242]">${escapeHtml(m)}</span>
+              <span class="text-xs font-semibold ${statusClass} tabular-nums">${statusText}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs pt-1">
+              <div>
+                <div class="text-[#88A3B8]">實際墊付</div>
+                <div class="font-bold text-[#223242] text-sm tabular-nums mt-0.5">${formatCurrency(Math.round(paid[m]))}</div>
+              </div>
+              <div>
+                <div class="text-[#88A3B8]">個人花費</div>
+                <div class="font-bold text-[#37759E] text-sm tabular-nums mt-0.5">${formatCurrency(Math.round(share[m]))}</div>
+              </div>
+              <div>
+                <div class="text-[#88A3B8]">個人獨享</div>
+                <div class="font-bold text-[#647B8F] text-sm tabular-nums mt-0.5">${formatCurrency(Math.round(solo[m]))}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const transfersEl = document.getElementById('settlement-transfers');
+      if (transfers.length === 0) {
+        transfersEl.innerHTML = `<div class="py-3 text-sm text-[#88A3B8] text-center">目前帳目已平衡，無須轉帳結算</div>`;
+      } else {
+        transfersEl.innerHTML = transfers.map((t) => `
+          <div class="flex items-center justify-between py-2.5">
+            <div class="flex items-center gap-2 text-sm text-[#223242]">
+              <span class="font-semibold text-[#C75A6E]">${escapeHtml(t.from)}</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-[#88A3B8]"></i>
+              <span class="font-semibold text-[#37759E]">${escapeHtml(t.to)}</span>
+            </div>
+            <div class="text-sm font-bold text-[#223242] tabular-nums">${formatCurrency(t.amount)}</div>
+          </div>
+        `).join('');
+        lucide.createIcons({ nodes: [transfersEl] });
+      }
+
+      renderCharts(paid, share);
+    }
+
+    function renderCharts(paid, share) {
+      if (typeof Chart === 'undefined') return;
+
+      const dailyMap = {};
+      state.expenses.forEach((e) => {
+        const d = (e.datetime || '').slice(0, 10);
+        if (d) dailyMap[d] = (dailyMap[d] || 0) + (Number(e.amount) || 0);
+      });
+      const sortedDates = Object.keys(dailyMap).sort();
+      const dailyLabels = sortedDates.map((d) => getUIDateParts(d + 'T00:00').dateLine);
+      const dailyValues = sortedDates.map((d) => dailyMap[d]);
+
+      const dailyCtx = document.getElementById('daily-chart').getContext('2d');
+      if (state.charts.daily) state.charts.daily.destroy();
+      state.charts.daily = new Chart(dailyCtx, {
+        type: 'bar',
+        data: {
+          labels: dailyLabels.length ? dailyLabels : ['尚無資料'],
+          datasets: [{ label: '當日總花費', data: dailyValues.length ? dailyValues : [0], backgroundColor: '#8EC5E8', borderRadius: 4, maxBarThickness: 44 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#EBF5FA' }, ticks: { color: '#647B8F' } },
+            x: { grid: { display: false }, ticks: { color: '#4E6C82' } }
+          },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${formatCurrency(ctx.raw)}` } } }
+        }
+      });
+
+      const catTotals = {};
+      state.expenses.forEach((e) => {
+        catTotals[e.category] = (catTotals[e.category] || 0) + (Number(e.amount) || 0);
+      });
+      const catLabels = Object.keys(catTotals);
+      const catValues = Object.values(catTotals);
+      const catColors = catLabels.map((c) => CATEGORY_COLORS[c] || '#9CC5D8');
+
+      const catCtx = document.getElementById('category-chart').getContext('2d');
+      if (state.charts.category) state.charts.category.destroy();
+      state.charts.category = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['尚無資料'],
+          datasets: [{ data: catValues.length ? catValues : [1], backgroundColor: catValues.length ? catColors : ['#CBE7F5'], borderWidth: 2, borderColor: '#ffffff' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, color: '#4E6C82' } },
+            tooltip: { callbacks: { label: (ctx) => catValues.length ? ` ${ctx.label}: ${formatCurrency(ctx.raw)}` : '尚無資料' } }
+          }
+        }
+      });
+
+      const memCtx = document.getElementById('member-chart').getContext('2d');
+      if (state.charts.member) state.charts.member.destroy();
+      state.charts.member = new Chart(memCtx, {
+        type: 'bar',
+        data: {
+          labels: MEMBERS,
+          datasets: [
+            { label: '實際墊付', data: MEMBERS.map((m) => Math.round(paid[m])), backgroundColor: '#8EC5E8', borderRadius: 4 },
+            { label: '個人花費', data: MEMBERS.map((m) => Math.round(share[m])), backgroundColor: '#EB99A8', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#EBF5FA' }, ticks: { color: '#647B8F' } },
+            x: { grid: { display: false }, ticks: { color: '#4E6C82' } }
+          },
+          plugins: { legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true, color: '#4E6C82' } } }
+        }
+      });
+    }
+
+    // Contacts Tab Render & CRUD
+    function renderContacts() {
+      const listEl = document.getElementById('contacts-list');
+      const emptyEl = document.getElementById('contacts-empty');
+      if (state.contacts.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = state.contacts.map((c) => `
+        <div class="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5FAFD] transition-colors">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#E8F6FD] text-[#37759E] border border-[#B5E2FA]">${escapeHtml(c.category)}</span>
+              <span class="font-semibold text-sm text-[#223242] truncate">${escapeHtml(c.name)}</span>
+            </div>
+            <div class="text-sm font-mono font-semibold text-[#37759E] mt-1 tabular-nums">${escapeHtml(c.phone)}</div>
+            ${c.note ? `<div class="text-xs text-[#88A3B8] mt-0.5">${escapeHtml(c.note)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <a href="tel:${escapeHtml(c.phone.replace(/[^0-9+*#]/g, ''))}" class="p-2 rounded-lg text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] transition-colors" title="撥打電話">
+              <i data-lucide="phone-call" class="w-4 h-4"></i>
+            </a>
+            <button type="button" data-contact-action="edit" data-id="${escapeHtml(c.id)}" class="p-2 rounded-lg text-[#88A3B8] hover:text-[#37759E] hover:bg-[#E8F6FD]" title="編輯">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-contact-action="delete" data-id="${escapeHtml(c.id)}" class="p-2 rounded-lg text-[#88A3B8] hover:text-[#C75A6E] hover:bg-[#FDF0F3]" title="刪除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons({ nodes: [listEl] });
+    }
+
+    function openContactModal(editId = null) {
+      const modal = document.getElementById('contact-modal');
+      document.getElementById('contact-form').reset();
+      if (editId) {
+        const c = state.contacts.find((x) => x.id === editId);
+        if (!c) return;
+        document.getElementById('contact-modal-title').textContent = '編輯聯絡電話';
+        document.getElementById('contact-id').value = c.id;
+        document.getElementById('contact-name').value = c.name;
+        document.getElementById('contact-category').value = c.category;
+        document.getElementById('contact-phone').value = c.phone;
+        document.getElementById('contact-note').value = c.note || '';
+      } else {
+        document.getElementById('contact-modal-title').textContent = '新增聯絡電話';
+        document.getElementById('contact-id').value = '';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeContactModal() {
+      document.getElementById('contact-modal').classList.add('hidden');
+      document.getElementById('contact-modal').classList.remove('flex');
+    }
+
+    // Diary Tab Render & CRUD
+    function renderDiary() {
+      const listEl = document.getElementById('diary-list');
+      const emptyEl = document.getElementById('diary-empty');
+      const sorted = [...state.diary].sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
+      if (sorted.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = sorted.map((d) => {
+        const { dateLine, timeLine } = getUIDateParts(d.datetime);
+        return `
+          <article class="p-4 sm:p-5 hover:bg-[#F5FAFD] transition-colors space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 text-xs text-[#647B8F]">
+                  <span class="font-semibold text-[#37759E] tabular-nums">${escapeHtml(dateLine)} ${escapeHtml(timeLine)}</span>
+                  <span>·</span>
+                  <span>${escapeHtml(d.weather)}</span>
+                  <span>·</span>
+                  <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${USER_BADGE_CLASSES[d.author] || 'bg-gray-100 text-gray-700'}">${escapeHtml(d.author)}</span>
+                </div>
+                <h3 class="font-bold text-base text-[#223242] mt-1">${escapeHtml(d.title)}</h3>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-diary-action="edit" data-id="${escapeHtml(d.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#37759E] hover:bg-[#E8F6FD]" title="編輯">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-diary-action="delete" data-id="${escapeHtml(d.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#C75A6E] hover:bg-[#FDF0F3]" title="刪除">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <p class="text-sm text-[#374B5E] leading-relaxed whitespace-pre-line">${escapeHtml(d.content)}</p>
+          </article>
+        `;
+      }).join('');
+      lucide.createIcons({ nodes: [listEl] });
+    }
+
+    function openDiaryModal(editId = null) {
+      const modal = document.getElementById('diary-modal');
+      document.getElementById('diary-form').reset();
+      if (editId) {
+        const d = state.diary.find((x) => x.id === editId);
+        if (!d) return;
+        document.getElementById('diary-modal-title').textContent = '編輯旅遊日記';
+        document.getElementById('diary-id').value = d.id;
+        document.getElementById('diary-datetime').value = d.datetime || getCurrentLocalDatetime();
+        document.getElementById('diary-author').value = d.author || 'A';
+        document.getElementById('diary-title').value = d.title;
+        document.getElementById('diary-weather').value = d.weather || '☀️ 晴朗';
+        document.getElementById('diary-content').value = d.content;
+      } else {
+        document.getElementById('diary-modal-title').textContent = '寫一篇旅遊日記';
+        document.getElementById('diary-id').value = '';
+        document.getElementById('diary-datetime').value = getCurrentLocalDatetime();
+        document.getElementById('diary-author').value = 'A';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDiaryModal() {
+      document.getElementById('diary-modal').classList.add('hidden');
+      document.getElementById('diary-modal').classList.remove('flex');
+    }
+
+    // Prep Notes Render & CRUD (Inside Itinerary Tab)
+    function renderNotes() {
+      const listEl = document.getElementById('notes-list');
+      const emptyEl = document.getElementById('notes-empty');
+      if (state.notes.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = state.notes.map((n) => {
+        const linkHtml = n.linkUrl
+          ? `<a href="${escapeHtml(n.linkUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium bg-[#E8F6FD] text-[#37759E] border border-[#B5E2FA] hover:bg-[#D6EEFA] transition-colors mt-2">
+              <i data-lucide="external-link" class="w-3 h-3"></i>${escapeHtml(n.linkLabel || '開啟相關連結')}
+            </a>`
+          : '';
+        return `
+          <div class="p-4 hover:bg-[#F5FAFD] transition-colors">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-bold text-sm text-[#223242]">${escapeHtml(n.title)}</h4>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-note-action="edit" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#37759E] hover:bg-[#E8F6FD]" title="編輯">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-note-action="delete" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded text-[#88A3B8] hover:text-[#C75A6E] hover:bg-[#FDF0F3]" title="刪除">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <div class="text-xs sm:text-sm text-[#374B5E] leading-relaxed whitespace-pre-line mt-1">${linkifyText(n.content)}</div>
+            ${linkHtml}
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons({ nodes: [listEl] });
+    }
+
+    function openNoteModal(editId = null) {
+      const modal = document.getElementById('note-modal');
+      document.getElementById('note-form').reset();
+      if (editId) {
+        const n = state.notes.find((x) => x.id === editId);
+        if (!n) return;
+        document.getElementById('note-modal-title').textContent = '編輯行程筆記';
+        document.getElementById('note-id').value = n.id;
+        document.getElementById('note-title').value = n.title;
+        document.getElementById('note-link-label').value = n.linkLabel || '';
+        document.getElementById('note-link-url').value = n.linkUrl || '';
+        document.getElementById('note-content').value = n.content;
+      } else {
+        document.getElementById('note-modal-title').textContent = '新增行程筆記';
+        document.getElementById('note-id').value = '';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNoteModal() {
+      document.getElementById('note-modal').classList.add('hidden');
+      document.getElementById('note-modal').classList.remove('flex');
+    }
+
+    function renderAll() {
+      document.getElementById('trip-name-display').textContent = state.tripName;
+      renderKPIs();
+      renderExpenseList();
+      if (state.activeTab === 'itinerary') { renderItinerary(); renderNotes(); }
+      if (state.activeTab === 'settlement') renderSettlementView();
+      if (state.activeTab === 'contacts') renderContacts();
+      if (state.activeTab === 'diary') renderDiary();
+    }
+
+    function toggleCustomCategoryInput() {
+      const cat = document.getElementById('form-category').value;
+      const wrap = document.getElementById('custom-category-wrap');
+      if (cat === '其他') wrap.classList.remove('hidden');
+      else wrap.classList.add('hidden');
+    }
+
+    function syncFormButtonsUI() {
+      document.querySelectorAll('.payment-btn').forEach((btn) => {
+        const active = btn.dataset.payment === state.form.paymentMethod;
+        btn.className = active
+          ? 'payment-btn py-2.5 px-2 rounded-lg text-sm font-semibold border border-[#6FB5E0] bg-[#E8F6FD] text-[#37759E] transition-colors flex items-center justify-center gap-1'
+          : 'payment-btn py-2.5 px-2 rounded-lg text-sm font-medium border border-[#D4EAF7] bg-white text-[#647B8F] hover:bg-[#F5FAFD] transition-colors flex items-center justify-center gap-1';
+      });
+
+      document.querySelectorAll('.payer-btn').forEach((btn) => {
+        const active = btn.dataset.payer === state.form.payer;
+        btn.className = active
+          ? 'payer-btn py-2.5 px-2 rounded-lg text-sm font-semibold border border-[#6FB5E0] bg-[#E8F6FD] text-[#37759E] transition-colors'
+          : 'payer-btn py-2.5 px-2 rounded-lg text-sm font-medium border border-[#D4EAF7] bg-white text-[#647B8F] hover:bg-[#F5FAFD] transition-colors';
+      });
+
+      const isAllSelected = MEMBERS.every((m) => state.form.users.includes(m));
+      const allBtn = document.getElementById('user-all-btn');
+      allBtn.className = isAllSelected
+        ? 'py-2.5 px-2 rounded-lg text-sm font-semibold border border-[#ECE0AE] bg-[#FAF3D6] text-[#806F37] transition-colors flex items-center justify-center'
+        : 'py-2.5 px-2 rounded-lg text-sm font-semibold border border-[#D4EAF7] bg-white text-[#647B8F] hover:bg-[#F5FAFD] transition-colors flex items-center justify-center';
+
+      const userActiveStyles = {
+        'A': 'border-[#B5E2FA] bg-[#DCF0FC] text-[#2F688E]',
+        'E': 'border-[#2F5069] bg-[#3D6482] text-white',
+        '阿嬤': 'border-[#C8CCE8] bg-[#E3E5F5] text-[#535888]'
+      };
+
+      document.querySelectorAll('.user-btn').forEach((btn) => {
+        const u = btn.dataset.user;
+        const active = state.form.users.includes(u);
+        btn.className = active
+          ? `user-btn py-2.5 px-2 rounded-lg text-sm font-semibold border transition-colors ${userActiveStyles[u]}`
+          : 'user-btn py-2.5 px-2 rounded-lg text-sm font-medium border border-[#D4EAF7] bg-white text-[#647B8F] hover:bg-[#F5FAFD] transition-colors';
+      });
+
+      if (state.form.users.length > 0) document.getElementById('users-error').classList.add('hidden');
+      updateSplitPreview();
+    }
+
+    function updateSplitPreview() {
+      const rawVal = document.getElementById('form-amount').value || state.form.calcExpr;
+      const amt = evaluateCalcExpression(rawVal);
+      const count = state.form.users.length;
+      const previewEl = document.getElementById('split-preview-text');
+      if (amt > 0 && count > 0) {
+        const per = amt / count;
+        previewEl.textContent = `共 ${count} 人，每人 ${formatCurrency(Math.round(per * 100) / 100)}`;
+      } else if (count === 0) {
+        previewEl.textContent = '請選擇使用者';
+      } else {
+        previewEl.textContent = `已選 ${count} 人`;
+      }
+    }
+
+    function openExpenseModal(editId = null) {
+      const modal = document.getElementById('expense-modal');
+      const titleEl = document.getElementById('modal-title');
+      document.getElementById('expense-form').reset();
+      document.getElementById('mobile-calc-sheet').classList.add('hidden');
+
+      if (editId) {
+        const target = state.expenses.find((e) => e.id === editId);
+        if (!target) return;
+        titleEl.textContent = '編輯記帳資料';
+        document.getElementById('form-id').value = target.id;
+        document.getElementById('form-datetime').value = target.datetime || getCurrentLocalDatetime();
+        document.getElementById('form-category').value = PRESET_CATEGORIES.includes(target.category) ? target.category : '其他';
+        document.getElementById('form-custom-category').value = target.subCategory || '';
+        state.form.calcExpr = String(target.amount || '');
+        document.getElementById('form-amount').value = state.form.calcExpr;
+        document.getElementById('calc-expr-display').textContent = state.form.calcExpr || '0';
+        document.getElementById('form-item').value = target.item;
+        document.getElementById('form-note').value = target.note || '';
+        state.form.paymentMethod = target.paymentMethod || '現金';
+        state.form.payer = normalizeMemberName(target.payer) || 'A';
+        state.form.users = Array.isArray(target.users) ? target.users.map(normalizeMemberName) : ['A', 'E', '阿嬤'];
+      } else {
+        titleEl.textContent = '新增旅遊記帳';
+        document.getElementById('form-id').value = '';
+        document.getElementById('form-datetime').value = getCurrentLocalDatetime();
+        document.getElementById('form-category').value = '餐飲美食';
+        document.getElementById('form-custom-category').value = '';
+        state.form.calcExpr = '';
+        document.getElementById('form-amount').value = '';
+        document.getElementById('calc-expr-display').textContent = '0';
+        document.getElementById('form-note').value = '';
+        state.form.paymentMethod = '現金';
+        state.form.payer = 'A';
+        state.form.users = ['A', 'E', '阿嬤'];
+      }
+
+      toggleCustomCategoryInput();
+      syncFormButtonsUI();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExpenseModal() {
+      document.getElementById('expense-modal').classList.add('hidden');
+      document.getElementById('expense-modal').classList.remove('flex');
+      document.getElementById('mobile-calc-sheet').classList.add('hidden');
+    }
+
+    function exportToExcel() {
+      if (state.expenses.length === 0) {
+        showToast('目前沒有記帳資料可以匯出', 'error');
+        return;
+      }
+
+      const sorted = [...state.expenses].sort((a, b) => (a.datetime || '').localeCompare(b.datetime || ''));
+
+      if (typeof XLSX === 'undefined') {
+        const headers = ['序號', '日期時間', '分類', '分類小項目', '項目', '金額', '付款方式', '付款者', '使用者', '分攤人數', '每人分攤', '備註'];
+        const rows = sorted.map((e, idx) => {
+          const cnt = (e.users || []).length || 1;
+          const per = ((Number(e.amount) || 0) / cnt).toFixed(2);
+          return [
+            idx + 1, formatExcelDatetime(e.datetime), e.category,
+            `"${String(e.subCategory || '').replace(/"/g, '""')}"`,
+            `"${String(e.item).replace(/"/g, '""')}"`,
+            e.amount, e.paymentMethod, e.payer, `"${formatUsersLabel(e.users)}"`, cnt, per,
+            `"${String(e.note || '').replace(/"/g, '""')}"`
+          ].join(',');
+        });
+        const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.tripName}_結算表.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 CSV 報表');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const rowCount = sorted.length;
+      const lastDataRow = rowCount + 1;
+      const totalRow = lastDataRow + 1;
+
+      const ws1Data = [
+        ['序號', '日期時間', '分類', '分類小項目', '項目', '金額', '付款方式', '付款者', '使用者', '分攤人數', '每人分攤金額', 'A應分攤', 'E應分攤', '阿嬤應分攤', '備註']
+      ];
+
+      sorted.forEach((e, idx) => {
+        const r = idx + 2;
+        const users = Array.isArray(e.users) ? e.users : [];
+        ws1Data.push([
+          idx + 1, formatExcelDatetime(e.datetime), e.category, e.subCategory || '', e.item,
+          Number(e.amount) || 0, e.paymentMethod, e.payer, formatUsersLabel(users), users.length,
+          { t: 'n', f: `IF(J${r}>0, F${r}/J${r}, 0)` },
+          { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("A", I${r}))), K${r}, 0)` },
+          { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("E", I${r}))), K${r}, 0)` },
+          { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("阿嬤", I${r}))), K${r}, 0)` },
+          e.note || ''
+        ]);
+      });
+
+      ws1Data.push([
+        '合計', '', '', '', '', { t: 'n', f: `SUM(F2:F${lastDataRow})` }, '', '', '', '', '',
+        { t: 'n', f: `SUM(L2:L${lastDataRow})` }, { t: 'n', f: `SUM(M2:M${lastDataRow})` }, { t: 'n', f: `SUM(N2:N${lastDataRow})` }, ''
+      ]);
+
+      const ws1 = XLSX.utils.aoa_to_sheet(ws1Data);
+      ws1['!cols'] = [
+        { wch: 6 }, { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 12 },
+        { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 10 }, { wch: 14 },
+        { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 22 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws1, '旅遊記帳明細');
+
+      const ws2Data = [
+        ['成員分帳結算表', '', '', '', ''],
+        ['成員', '實際墊付總額', '個人花費 (應分攤)', '淨額 (墊付 - 個人花費)', '結算狀態'],
+        ['A', { t: 'n', f: `SUMIF('旅遊記帳明細'!H2:H${lastDataRow}, A3, '旅遊記帳明細'!F2:F${lastDataRow})` }, { t: 'n', f: `'旅遊記帳明細'!L${totalRow}` }, { t: 'n', f: 'B3-C3' }, { t: 's', f: 'IF(ROUND(D3,0)>0, "應收回", IF(ROUND(D3,0)<0, "應支付", "已結清"))' }],
+        ['E', { t: 'n', f: `SUMIF('旅遊記帳明細'!H2:H${lastDataRow}, A4, '旅遊記帳明細'!F2:F${lastDataRow})` }, { t: 'n', f: `'旅遊記帳明細'!M${totalRow}` }, { t: 'n', f: 'B4-C4' }, { t: 's', f: 'IF(ROUND(D4,0)>0, "應收回", IF(ROUND(D4,0)<0, "應支付", "已結清"))' }],
+        ['阿嬤', { t: 'n', f: `SUMIF('旅遊記帳明細'!H2:H${lastDataRow}, A5, '旅遊記帳明細'!F2:F${lastDataRow})` }, { t: 'n', f: `'旅遊記帳明細'!N${totalRow}` }, { t: 'n', f: 'B5-C5' }, { t: 's', f: 'IF(ROUND(D5,0)>0, "應收回", IF(ROUND(D5,0)<0, "應支付", "已結清"))' }],
+        ['總計', { t: 'n', f: 'SUM(B3:B5)' }, { t: 'n', f: 'SUM(C3:C5)' }, { t: 'n', f: 'SUM(D3:D5)' }, ''],
+        [],
+        ['分類支出統計', '', '', '', ''],
+        ['分類', '總金額', '筆數', '佔比', '']
+      ];
+
+      const allCats = [...PRESET_CATEGORIES, '其他'];
+      allCats.forEach((cat, i) => {
+        const r = 10 + i;
+        ws2Data.push([cat, { t: 'n', f: `SUMIF('旅遊記帳明細'!C2:C${lastDataRow}, A${r}, '旅遊記帳明細'!F2:F${lastDataRow})` }, { t: 'n', f: `COUNTIF('旅遊記帳明細'!C2:C${lastDataRow}, A${r})` }, { t: 'n', f: `IF($B$6>0, B${r}/$B$6, 0)` }, '']);
+      });
+
+      ws2Data.push([]);
+      const payStartRow = 10 + allCats.length + 2;
+      ws2Data.push(['付款方式統計', '', '', '', ''], ['付款方式', '總金額', '筆數', '', '']);
+      ['現金', '信用卡', '其他'].forEach((pm, i) => {
+        const r = payStartRow + 1 + i;
+        ws2Data.push([pm, { t: 'n', f: `SUMIF('旅遊記帳明細'!G2:G${lastDataRow}, A${r}, '旅遊記帳明細'!F2:F${lastDataRow})` }, { t: 'n', f: `COUNTIF('旅遊記帳明細'!G2:G${lastDataRow}, A${r})` }, '', '']);
+      });
+
+      const ws2 = XLSX.utils.aoa_to_sheet(ws2Data);
+      ws2['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 22 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, ws2, '分帳結算統計');
+
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `${state.tripName}_結算表_${today}.xlsx`);
+      showToast('已成功匯出含年份與計算公式的 Excel 結算表！');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('open-add-modal-btn').addEventListener('click', () => openExpenseModal(null));
+      document.getElementById('close-modal-btn').addEventListener('click', closeExpenseModal);
+      document.getElementById('cancel-modal-btn').addEventListener('click', closeExpenseModal);
+
+      const amountInput = document.getElementById('form-amount');
+      const mobileCalcSheet = document.getElementById('mobile-calc-sheet');
+      const openMobileCalcIfSmall = (e) => {
+        if (window.innerWidth < 640) {
+          e.preventDefault();
+          amountInput.setAttribute('readonly', 'readonly');
+          state.form.calcExpr = amountInput.value.replace(/×/g, '*').replace(/÷/g, '/');
+          document.getElementById('calc-expr-display').textContent = amountInput.value || '0';
+          mobileCalcSheet.classList.remove('hidden');
+        } else {
+          amountInput.removeAttribute('readonly');
+          mobileCalcSheet.classList.add('hidden');
+        }
+      };
+      amountInput.addEventListener('focus', openMobileCalcIfSmall);
+      amountInput.addEventListener('click', openMobileCalcIfSmall);
+      amountInput.addEventListener('input', () => { state.form.calcExpr = amountInput.value; updateSplitPreview(); });
+
+      document.getElementById('calc-close-btn').addEventListener('click', () => {
+        const res = evaluateCalcExpression(state.form.calcExpr);
+        if (res > 0) {
+          state.form.calcExpr = String(res);
+          amountInput.value = state.form.calcExpr;
+          updateSplitPreview();
+        }
+        mobileCalcSheet.classList.add('hidden');
+      });
+
+      mobileCalcSheet.addEventListener('click', (e) => {
+        const btn = e.target.closest('.calc-key');
+        if (btn) handleCalcKey(btn.dataset.calc);
+      });
+
+      ['form-datetime', 'form-category', 'form-custom-category', 'form-item', 'form-note'].forEach((id) => {
+        document.getElementById(id).addEventListener('focus', () => mobileCalcSheet.classList.add('hidden'));
+      });
+
+      document.getElementById('form-category').addEventListener('change', toggleCustomCategoryInput);
+      document.getElementById('set-now-btn').addEventListener('click', () => {
+        document.getElementById('form-datetime').value = getCurrentLocalDatetime();
+      });
+
+      document.getElementById('payment-method-group').addEventListener('click', (e) => {
+        const btn = e.target.closest('.payment-btn');
+        if (btn) { state.form.paymentMethod = btn.dataset.payment; syncFormButtonsUI(); }
+      });
+
+      document.getElementById('payer-group').addEventListener('click', (e) => {
+        const btn = e.target.closest('.payer-btn');
+        if (btn) { state.form.payer = btn.dataset.payer; syncFormButtonsUI(); }
+      });
+
+      document.getElementById('user-all-btn').addEventListener('click', () => {
+        const isAllSelected = MEMBERS.every((m) => state.form.users.includes(m));
+        state.form.users = isAllSelected ? [] : [...MEMBERS];
+        syncFormButtonsUI();
+      });
+
+      document.getElementById('users-group').addEventListener('click', (e) => {
+        const btn = e.target.closest('.user-btn');
+        if (!btn) return;
+        const user = btn.dataset.user;
+        state.form.users = state.form.users.includes(user)
+          ? state.form.users.filter((u) => u !== user)
+          : [...state.form.users, user];
+        syncFormButtonsUI();
+      });
+
+      document.getElementById('expense-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (state.form.users.length === 0) {
+          document.getElementById('users-error').classList.remove('hidden');
+          return;
+        }
+        const evaluatedAmount = evaluateCalcExpression(amountInput.value || state.form.calcExpr);
+        if (evaluatedAmount <= 0) {
+          showToast('請輸入大於 0 的金額', 'error');
+          return;
+        }
+        const cat = document.getElementById('form-category').value;
+        const subCat = cat === '其他' ? document.getElementById('form-custom-category').value.trim() : '';
+        const editId = document.getElementById('form-id').value;
+        const record = {
+          id: editId || 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          datetime: document.getElementById('form-datetime').value || getCurrentLocalDatetime(),
+          category: cat,
+          subCategory: subCat,
+          item: document.getElementById('form-item').value.trim(),
+          amount: evaluatedAmount,
+          paymentMethod: state.form.paymentMethod,
+          payer: state.form.payer,
+          users: [...state.form.users],
+          note: document.getElementById('form-note').value.trim()
+        };
+        if (editId) {
+          const idx = state.expenses.findIndex((item) => item.id === editId);
+          if (idx !== -1) state.expenses[idx] = record;
+          showToast('已更新記帳資料');
+        } else {
+          state.expenses.unshift(record);
+          showToast('已新增一筆記帳');
+        }
+        saveState();
+        closeExpenseModal();
+        renderAll();
+      });
+
+      const handleExpenseAction = (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const { action, id } = btn.dataset;
+        if (action === 'edit') openExpenseModal(id);
+        else if (action === 'delete') {
+          const target = state.expenses.find((item) => item.id === id);
+          openConfirmModal({
+            title: '刪除這筆記帳？',
+            message: `確定要刪除「${target ? target.item : ''}」嗎？`,
+            okText: '刪除',
+            isDanger: true,
+            onConfirm: () => {
+              state.expenses = state.expenses.filter((item) => item.id !== id);
+              saveState();
+              renderAll();
+              showToast('已刪除該筆記帳');
+            }
+          });
+        }
+      };
+      document.getElementById('expense-table-body').addEventListener('click', handleExpenseAction);
+      document.getElementById('expense-mobile-list').addEventListener('click', handleExpenseAction);
+
+      document.getElementById('filter-search').addEventListener('input', (e) => { state.filters.search = e.target.value; renderExpenseList(); });
+      document.getElementById('filter-field').addEventListener('change', (e) => { state.filters.field = e.target.value; state.filters.sub = 'ALL'; renderExpenseList(); });
+      document.getElementById('filter-sub').addEventListener('change', (e) => { state.filters.sub = e.target.value; renderExpenseList(); });
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        state.filters = { search: '', field: 'ALL', sub: 'ALL' };
+        document.getElementById('filter-search').value = '';
+        document.getElementById('filter-field').value = 'ALL';
+        renderExpenseList();
+      });
+
+      document.getElementById('edit-trip-btn').addEventListener('click', () => {
+        openConfirmModal({
+          title: '修改手冊名稱',
+          message: '此名稱會顯示於標題與匯出的 Excel 檔名中。',
+          okText: '儲存',
+          isDanger: false,
+          showInput: true,
+          defaultValue: state.tripName,
+          onConfirm: () => {
+            const val = document.getElementById('confirm-input').value.trim();
+            if (val) { state.tripName = val; saveState(); renderAll(); showToast('已更新手冊名稱'); }
+          }
+        });
+      });
+
+      const handleClearAll = () => {
+        openConfirmModal({
+          title: '清空所有記帳資料？',
+          message: '確定要清空全部記帳紀錄嗎？建議先匯出 Excel 備份。',
+          okText: '全部清空',
+          isDanger: true,
+          onConfirm: () => { state.expenses = []; saveState(); renderAll(); showToast('已清空所有記帳資料'); }
+        });
+      };
+      document.getElementById('clear-all-btn-desktop').addEventListener('click', handleClearAll);
+      document.getElementById('clear-all-btn-mobile').addEventListener('click', handleClearAll);
+
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => { if (confirmCallback) confirmCallback(); closeConfirmModal(); });
+
+      // Itinerary Events
+      document.getElementById('itinerary-type').addEventListener('change', (e) => {
+        if (e.target.value === '班機') {
+          document.getElementById('itinerary-important').checked = true;
+        }
+      });
+      document.getElementById('open-itinerary-modal-btn').addEventListener('click', () => openItineraryModal(null));
+      document.getElementById('close-itinerary-modal-btn').addEventListener('click', closeItineraryModal);
+      document.getElementById('cancel-itinerary-btn').addEventListener('click', closeItineraryModal);
+      document.getElementById('itinerary-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('itinerary-id').value;
+        const typeVal = document.getElementById('itinerary-type').value;
+        const item = {
+          id: editId || 'iti_' + Date.now(),
+          datetime: document.getElementById('itinerary-datetime').value || getCurrentLocalDatetime(),
+          type: typeVal,
+          isImportant: document.getElementById('itinerary-important').checked || typeVal === '班機',
+          title: document.getElementById('itinerary-title').value.trim(),
+          mapUrl: document.getElementById('itinerary-map').value.trim(),
+          note: document.getElementById('itinerary-note').value.trim()
+        };
+        if (editId) {
+          const idx = state.itinerary.findIndex((x) => x.id === editId);
+          if (idx !== -1) state.itinerary[idx] = item;
+          showToast('已更新行程');
+        } else {
+          state.itinerary.push(item);
+          showToast('已新增行程');
+        }
+        saveState();
+        closeItineraryModal();
+        renderItinerary();
+      });
+      document.getElementById('itinerary-days-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-itinerary-action]');
+        if (!btn) return;
+        const action = btn.dataset.itineraryAction, id = btn.dataset.id;
+        if (action === 'edit') openItineraryModal(id);
+        else if (action === 'delete') {
+          state.itinerary = state.itinerary.filter((x) => x.id !== id);
+          saveState();
+          renderItinerary();
+          showToast('已刪除行程');
+        }
+      });
+
+      // Prep Notes Events (Inside Itinerary Tab)
+      document.getElementById('open-note-modal-btn').addEventListener('click', () => openNoteModal(null));
+      document.getElementById('close-note-modal-btn').addEventListener('click', closeNoteModal);
+      document.getElementById('cancel-note-btn').addEventListener('click', closeNoteModal);
+      document.getElementById('note-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('note-id').value;
+        const item = {
+          id: editId || 'note_' + Date.now(),
+          title: document.getElementById('note-title').value.trim(),
+          linkLabel: document.getElementById('note-link-label').value.trim(),
+          linkUrl: document.getElementById('note-link-url').value.trim(),
+          content: document.getElementById('note-content').value.trim()
+        };
+        if (editId) {
+          const idx = state.notes.findIndex((n) => n.id === editId);
+          if (idx !== -1) state.notes[idx] = item;
+          showToast('已更新行程筆記');
+        } else {
+          state.notes.unshift(item);
+          showToast('已新增行程筆記');
+        }
+        saveState();
+        closeNoteModal();
+        renderNotes();
+      });
+      document.getElementById('notes-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-note-action]');
+        if (!btn) return;
+        const action = btn.dataset.noteAction, id = btn.dataset.id;
+        if (action === 'edit') openNoteModal(id);
+        else if (action === 'delete') {
+          state.notes = state.notes.filter((n) => n.id !== id);
+          saveState();
+          renderNotes();
+          showToast('已刪除筆記');
+        }
+      });
+
+      // Contacts Events
+      document.getElementById('open-contact-modal-btn').addEventListener('click', () => openContactModal(null));
+      document.getElementById('close-contact-modal-btn').addEventListener('click', closeContactModal);
+      document.getElementById('cancel-contact-btn').addEventListener('click', closeContactModal);
+      document.getElementById('contact-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('contact-id').value;
+        const item = {
+          id: editId || 'cnt_' + Date.now(),
+          name: document.getElementById('contact-name').value.trim(),
+          category: document.getElementById('contact-category').value,
+          phone: document.getElementById('contact-phone').value.trim(),
+          note: document.getElementById('contact-note').value.trim()
+        };
+        if (editId) {
+          const idx = state.contacts.findIndex((c) => c.id === editId);
+          if (idx !== -1) state.contacts[idx] = item;
+          showToast('已更新聯絡人');
+        } else {
+          state.contacts.push(item);
+          showToast('已新增聯絡人');
+        }
+        saveState();
+        closeContactModal();
+        renderContacts();
+      });
+      document.getElementById('contacts-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-contact-action]');
+        if (!btn) return;
+        const action = btn.dataset.contactAction, id = btn.dataset.id;
+        if (action === 'edit') openContactModal(id);
+        else if (action === 'delete') {
+          state.contacts = state.contacts.filter((c) => c.id !== id);
+          saveState();
+          renderContacts();
+          showToast('已刪除聯絡人');
+        }
+      });
+
+      // Diary Events
+      document.getElementById('open-diary-modal-btn').addEventListener('click', () => openDiaryModal(null));
+      document.getElementById('close-diary-modal-btn').addEventListener('click', closeDiaryModal);
+      document.getElementById('cancel-diary-btn').addEventListener('click', closeDiaryModal);
+      document.getElementById('diary-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('diary-id').value;
+        const item = {
+          id: editId || 'dry_' + Date.now(),
+          datetime: document.getElementById('diary-datetime').value || getCurrentLocalDatetime(),
+          author: document.getElementById('diary-author').value,
+          title: document.getElementById('diary-title').value.trim(),
+          weather: document.getElementById('diary-weather').value,
+          content: document.getElementById('diary-content').value.trim()
+        };
+        if (editId) {
+          const idx = state.diary.findIndex((d) => d.id === editId);
+          if (idx !== -1) state.diary[idx] = item;
+          showToast('已更新日記');
+        } else {
+          state.diary.unshift(item);
+          showToast('已發布旅遊日記');
+        }
+        saveState();
+        closeDiaryModal();
+        renderDiary();
+      });
+      document.getElementById('diary-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-diary-action]');
+        if (!btn) return;
+        const action = btn.dataset.diaryAction, id = btn.dataset.id;
+        if (action === 'edit') openDiaryModal(id);
+        else if (action === 'delete') {
+          state.diary = state.diary.filter((d) => d.id !== id);
+          saveState();
+          renderDiary();
+          showToast('已刪除日記');
+        }
+      });
+
+      document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      renderAll();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
