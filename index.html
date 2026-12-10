@@ -99,9 +99,7 @@
             <i data-lucide="book-open" class="w-4 h-4"></i>旅遊日記
           </button>
         </nav>
-        <button id="clear-all-btn-desktop" type="button" class="text-xs text-[#C77282] hover:text-[#A85566] px-2 py-1 rounded hover:bg-[#FDF0F3] transition-colors whitespace-nowrap shrink-0">
-          清空記帳
-        </button>
+
       </div>
     </div>
   </header>
@@ -172,9 +170,7 @@
         </div>
       </div>
 
-      <div class="sm:hidden flex justify-end px-1">
-        <button id="clear-all-btn-mobile" type="button" class="text-xs text-[#C77282] hover:text-[#A85566] py-1 px-2">清空全部記帳</button>
-      </div>
+
     </section>
 
     <!-- TAB 2: 分帳圖表 -->
@@ -221,32 +217,19 @@
 
     <!-- TAB 3: 行程表 (Grouped by Day + Flight/Important Pink Highlight + Prep Notes Section) -->
     <section id="view-itinerary" class="hidden space-y-4">
-      <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
-        <div>
-          <h2 class="text-sm font-bold text-[#223242]">每日行程表</h2>
-          <p class="text-xs text-[#647B8F]">以日為單位排列，班機與重要行程將以粉紅色醒目標示</p>
-        </div>
-        <button id="open-itinerary-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] transition-colors shrink-0">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增行程
-        </button>
-      </div>
-
       <!-- Day-Grouped Itinerary Timeline -->
       <div id="itinerary-days-container" class="space-y-3"></div>
-      <div id="itinerary-empty" class="hidden bg-white border border-[#CBE7F5] rounded-xl py-10 text-center text-sm text-[#88A3B8]">尚未新增行程，點擊右上角新增班機或集合時間！</div>
+      <div id="itinerary-empty" class="hidden bg-white border border-[#CBE7F5] rounded-xl py-10 text-center text-sm text-[#88A3B8]">尚未新增行程，點擊右下角 ＋ 新增班機或集合時間！</div>
 
       <!-- Integrated Travel Prep Notes inside Itinerary Tab -->
       <div class="pt-2 space-y-2.5">
-        <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
-          <div>
-            <h3 class="text-sm font-bold text-[#223242] flex items-center gap-1.5">
-              <i data-lucide="sticky-note" class="w-4 h-4 text-[#6FB5E0]"></i>
-              <span>行程準備筆記</span>
-            </h3>
-            <p class="text-xs text-[#647B8F]">租車資訊、預約代號、連結與行前清單</p>
-          </div>
-          <button id="open-note-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] border border-[#B5E2FA] transition-colors shrink-0">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增筆記
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-sm font-bold text-[#223242] flex items-center gap-1.5">
+            <i data-lucide="sticky-note" class="w-4 h-4 text-[#6FB5E0]"></i>
+            <span>行程準備筆記</span>
+          </h3>
+          <button id="open-note-modal-btn" type="button" aria-label="新增準備筆記" title="新增準備筆記" class="w-7 h-7 rounded-lg flex items-center justify-center text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] border border-[#B5E2FA] transition-colors shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
           </button>
         </div>
 
@@ -259,46 +242,25 @@
 
     <!-- TAB 4: 聯絡電話 -->
     <section id="view-contacts" class="hidden space-y-3">
-      <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
-        <div>
-          <h2 class="text-sm font-bold text-[#223242]">旅遊聯絡電話</h2>
-          <p class="text-xs text-[#647B8F]">緊急求助、飯店櫃檯、包車司機與旅伴電話</p>
-        </div>
-        <button id="open-contact-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] transition-colors shrink-0">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增聯絡人
-        </button>
-      </div>
-
       <div class="bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
         <div id="contacts-list" class="divide-y divide-[#EBF5FA]"></div>
-        <div id="contacts-empty" class="hidden py-10 text-center text-sm text-[#88A3B8]">尚未新增聯絡電話</div>
+        <div id="contacts-empty" class="hidden py-10 text-center text-sm text-[#88A3B8]">尚未新增聯絡電話，點擊右下角 ＋ 新增聯絡人</div>
       </div>
     </section>
 
     <!-- TAB 5: 旅遊日記 -->
     <section id="view-diary" class="hidden space-y-3">
-      <div class="flex items-center justify-between bg-white border border-[#CBE7F5] rounded-xl px-4 py-3">
-        <div>
-          <h2 class="text-sm font-bold text-[#223242]">旅遊日記</h2>
-          <p class="text-xs text-[#647B8F]">隨時記下旅途心情、美食心得與小插曲</p>
-        </div>
-        <button id="open-diary-modal-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] transition-colors shrink-0">
-          <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>寫一篇日記
-        </button>
-      </div>
-
       <div class="bg-white border border-[#CBE7F5] rounded-xl overflow-hidden">
         <div id="diary-list" class="divide-y divide-[#EBF5FA]"></div>
-        <div id="diary-empty" class="hidden py-10 text-center text-sm text-[#88A3B8]">還沒有旅遊日記，點擊右上角寫下第一篇吧！</div>
+        <div id="diary-empty" class="hidden py-10 text-center text-sm text-[#88A3B8]">還沒有旅遊日記，點擊右下角 ＋ 寫下第一篇吧！</div>
       </div>
     </section>
 
   </main>
 
-  <!-- Bottom-Right Floating Add Expense Button -->
-  <button id="open-add-modal-btn" type="button" class="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40 inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl text-sm font-semibold text-white bg-[#6FB5E0] hover:bg-[#57A2D1] shadow-lg shadow-[#57A2D1]/35 active:scale-[0.97] transition-all">
-    <i data-lucide="plus" class="w-4 h-4"></i>
-    <span>新增記帳</span>
+  <!-- Bottom-Right Floating Context-Aware Add Button -->
+  <button id="open-add-modal-btn" type="button" aria-label="新增" title="新增" class="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40 w-12 h-12 rounded-2xl flex items-center justify-center text-white bg-[#6FB5E0] hover:bg-[#57A2D1] shadow-lg shadow-[#57A2D1]/35 active:scale-[0.97] transition-all">
+    <i data-lucide="plus" class="w-6 h-6"></i>
   </button>
 
   <!-- Mobile Bottom Navigation Bar (5 Tabs in exact requested order) -->
@@ -1420,7 +1382,7 @@
           const badgeClass = ITINERARY_BADGE[it.type] || 'bg-gray-100 text-gray-700 border-gray-200';
           const rowBg = isHigh
             ? 'bg-[#FDF0F3] hover:bg-[#FCE6EC] border-l-4 border-[#E88A9E]'
-            : 'hover:bg-[#F5FAFD]';
+            : 'bg-white hover:bg-[#F5FAFD]';
           const timeColor = isHigh ? 'text-[#B85068]' : 'text-[#37759E]';
           const titleColor = isHigh ? 'text-[#7A293B]' : 'text-[#223242]';
 
@@ -1431,28 +1393,38 @@
             : '';
 
           return `
-            <div class="px-4 py-3 flex items-start justify-between gap-3 transition-colors ${rowBg}">
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="text-sm font-bold tabular-nums shrink-0 w-12 pt-0.5 ${timeColor}">
-                  ${escapeHtml(timeLine || '--:--')}
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border ${badgeClass}">${escapeHtml(it.type)}</span>
-                    ${isHigh && it.type !== '班機' ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FCE4EA] text-[#B85068]">重要</span>` : ''}
-                    <span class="font-semibold text-sm ${titleColor}">${escapeHtml(it.title)}</span>
-                  </div>
-                  ${it.note ? `<div class="text-xs ${isHigh ? 'text-[#9E4F61]' : 'text-[#647B8F]'} mt-1">${escapeHtml(it.note)}</div>` : ''}
-                  ${mapHtml}
-                </div>
+            <div class="swipe-row relative overflow-hidden bg-white select-none md:select-text">
+              <div class="md:hidden absolute inset-y-0 right-0 flex items-center gap-2 px-3 bg-[#F1F5F9]">
+                <button type="button" data-itinerary-action="edit" data-id="${escapeHtml(it.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="編輯">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-itinerary-action="delete" data-id="${escapeHtml(it.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="刪除">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-itinerary-action="edit" data-id="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" data-itinerary-action="delete" data-id="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
+              <div class="swipe-content relative px-4 py-3 flex items-start justify-between gap-3 transition-transform duration-200 ease-out ${rowBg}" style="transform: translateX(0px);">
+                <div class="flex items-start gap-3 min-w-0 flex-1">
+                  <div class="text-sm font-bold tabular-nums shrink-0 w-12 pt-0.5 ${timeColor}">
+                    ${escapeHtml(timeLine || '--:--')}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border ${badgeClass}">${escapeHtml(it.type)}</span>
+                      ${isHigh && it.type !== '班機' ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FCE4EA] text-[#B85068]">重要</span>` : ''}
+                      <span class="font-semibold text-sm ${titleColor}">${escapeHtml(it.title)}</span>
+                    </div>
+                    ${it.note ? `<div class="text-xs ${isHigh ? 'text-[#9E4F61]' : 'text-[#647B8F]'} mt-1">${escapeHtml(it.note)}</div>` : ''}
+                    ${mapHtml}
+                  </div>
+                </div>
+                <div class="hidden md:flex items-center gap-1 shrink-0">
+                  <button type="button" data-itinerary-action="edit" data-id="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-itinerary-action="delete" data-id="${escapeHtml(it.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
             </div>
           `;
@@ -1652,25 +1624,37 @@
       }
       emptyEl.classList.add('hidden');
       listEl.innerHTML = state.contacts.map((c) => `
-        <div class="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5FAFD] transition-colors">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#E8F6FD] text-[#37759E] border border-[#B5E2FA]">${escapeHtml(c.category)}</span>
-              <span class="font-semibold text-sm text-[#223242] truncate">${escapeHtml(c.name)}</span>
-            </div>
-            <div class="text-sm font-mono font-semibold text-[#37759E] mt-1 tabular-nums">${escapeHtml(c.phone)}</div>
-            ${c.note ? `<div class="text-xs text-[#88A3B8] mt-0.5">${escapeHtml(c.note)}</div>` : ''}
+        <div class="swipe-row relative overflow-hidden bg-white select-none md:select-text">
+          <div class="md:hidden absolute inset-y-0 right-0 flex items-center gap-2 px-3 bg-[#F1F5F9]">
+            <button type="button" data-contact-action="edit" data-id="${escapeHtml(c.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="編輯">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-contact-action="delete" data-id="${escapeHtml(c.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="刪除">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <a href="tel:${escapeHtml(c.phone.replace(/[^0-9+*#]/g, ''))}" class="p-2 rounded-lg text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] transition-colors" title="撥打電話">
-              <i data-lucide="phone-call" class="w-4 h-4"></i>
-            </a>
-            <button type="button" data-contact-action="edit" data-id="${escapeHtml(c.id)}" class="p-2 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" data-contact-action="delete" data-id="${escapeHtml(c.id)}" class="p-2 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
+          <div class="swipe-content relative bg-white px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5FAFD] transition-transform duration-200 ease-out" style="transform: translateX(0px);">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#E8F6FD] text-[#37759E] border border-[#B5E2FA]">${escapeHtml(c.category)}</span>
+                <span class="font-semibold text-sm text-[#223242] truncate">${escapeHtml(c.name)}</span>
+              </div>
+              <div class="text-sm font-mono font-semibold text-[#37759E] mt-1 tabular-nums">${escapeHtml(c.phone)}</div>
+              ${c.note ? `<div class="text-xs text-[#88A3B8] mt-0.5">${escapeHtml(c.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <a href="tel:${escapeHtml(c.phone.replace(/[^0-9+*#]/g, ''))}" class="p-2 rounded-lg text-[#37759E] bg-[#E8F6FD] hover:bg-[#D6EEFA] transition-colors" title="撥打電話">
+                <i data-lucide="phone-call" class="w-4 h-4"></i>
+              </a>
+              <div class="hidden md:flex items-center gap-1">
+                <button type="button" data-contact-action="edit" data-id="${escapeHtml(c.id)}" class="p-2 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-contact-action="delete" data-id="${escapeHtml(c.id)}" class="p-2 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       `).join('');
@@ -1716,29 +1700,39 @@
       listEl.innerHTML = sorted.map((d) => {
         const { dateLine, timeLine } = getUIDateParts(d.datetime);
         return `
-          <article class="p-4 sm:p-5 hover:bg-[#F5FAFD] transition-colors space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2 text-xs text-[#647B8F]">
-                  <span class="font-semibold text-[#37759E] tabular-nums">${escapeHtml(dateLine)} ${escapeHtml(timeLine)}</span>
-                  <span>·</span>
-                  <span>${escapeHtml(d.weather)}</span>
-                  <span>·</span>
-                  <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${USER_BADGE_CLASSES[d.author] || 'bg-gray-100 text-gray-700'}">${escapeHtml(d.author)}</span>
-                </div>
-                <h3 class="font-bold text-base text-[#223242] mt-1">${escapeHtml(d.title)}</h3>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-diary-action="edit" data-id="${escapeHtml(d.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" data-diary-action="delete" data-id="${escapeHtml(d.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
+          <div class="swipe-row relative overflow-hidden bg-white select-none md:select-text">
+            <div class="md:hidden absolute inset-y-0 right-0 flex items-center gap-2 px-3 bg-[#F1F5F9]">
+              <button type="button" data-diary-action="edit" data-id="${escapeHtml(d.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="編輯">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-diary-action="delete" data-id="${escapeHtml(d.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="刪除">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
             </div>
-            <p class="text-sm text-[#374B5E] leading-relaxed whitespace-pre-line">${escapeHtml(d.content)}</p>
-          </article>
+            <article class="swipe-content relative bg-white p-4 sm:p-5 hover:bg-[#F5FAFD] transition-transform duration-200 ease-out space-y-2" style="transform: translateX(0px);">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 text-xs text-[#647B8F]">
+                    <span class="font-semibold text-[#37759E] tabular-nums">${escapeHtml(dateLine)} ${escapeHtml(timeLine)}</span>
+                    <span>·</span>
+                    <span>${escapeHtml(d.weather)}</span>
+                    <span>·</span>
+                    <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${USER_BADGE_CLASSES[d.author] || 'bg-gray-100 text-gray-700'}">${escapeHtml(d.author)}</span>
+                  </div>
+                  <h3 class="font-bold text-base text-[#223242] mt-1">${escapeHtml(d.title)}</h3>
+                </div>
+                <div class="hidden md:flex items-center gap-1 shrink-0">
+                  <button type="button" data-diary-action="edit" data-id="${escapeHtml(d.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-diary-action="delete" data-id="${escapeHtml(d.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <p class="text-sm text-[#374B5E] leading-relaxed whitespace-pre-line">${escapeHtml(d.content)}</p>
+            </article>
+          </div>
         `;
       }).join('');
       lucide.createIcons({ nodes: [listEl] });
@@ -1789,20 +1783,30 @@
             </a>`
           : '';
         return `
-          <div class="p-4 hover:bg-[#F5FAFD] transition-colors">
-            <div class="flex items-start justify-between gap-2">
-              <h4 class="font-bold text-sm text-[#223242]">${escapeHtml(n.title)}</h4>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-note-action="edit" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" data-note-action="delete" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
+          <div class="swipe-row relative overflow-hidden bg-white select-none md:select-text">
+            <div class="md:hidden absolute inset-y-0 right-0 flex items-center gap-2 px-3 bg-[#F1F5F9]">
+              <button type="button" data-note-action="edit" data-id="${escapeHtml(n.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="編輯">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-note-action="delete" data-id="${escapeHtml(n.id)}" class="w-9 h-9 rounded-lg bg-[#E2E8F0] text-[#475569] flex items-center justify-center active:scale-95 transition-transform" aria-label="刪除">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
             </div>
-            <div class="text-xs sm:text-sm text-[#374B5E] leading-relaxed whitespace-pre-line mt-1">${linkifyText(n.content)}</div>
-            ${linkHtml}
+            <div class="swipe-content relative bg-white p-4 hover:bg-[#F5FAFD] transition-transform duration-200 ease-out" style="transform: translateX(0px);">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-bold text-sm text-[#223242]">${escapeHtml(n.title)}</h4>
+                <div class="hidden md:flex items-center gap-1 shrink-0">
+                  <button type="button" data-note-action="edit" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="編輯">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-note-action="delete" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0]" title="刪除">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="text-xs sm:text-sm text-[#374B5E] leading-relaxed whitespace-pre-line mt-1">${linkifyText(n.content)}</div>
+              ${linkHtml}
+            </div>
           </div>
         `;
       }).join('');
@@ -2070,7 +2074,12 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      document.getElementById('open-add-modal-btn').addEventListener('click', () => openExpenseModal(null));
+      document.getElementById('open-add-modal-btn').addEventListener('click', () => {
+        if (state.activeTab === 'itinerary') openItineraryModal(null);
+        else if (state.activeTab === 'contacts') openContactModal(null);
+        else if (state.activeTab === 'diary') openDiaryModal(null);
+        else openExpenseModal(null);
+      });
       document.getElementById('close-modal-btn').addEventListener('click', closeExpenseModal);
       document.getElementById('cancel-modal-btn').addEventListener('click', closeExpenseModal);
 
@@ -2208,49 +2217,57 @@
       const mobileListEl = document.getElementById('expense-mobile-list');
       mobileListEl.addEventListener('click', handleExpenseAction);
 
-      // Mobile Swipe-Left-to-Reveal Edit/Delete
-      let swipeStartX = 0, swipeStartY = 0, activeSwipeRow = null, isHorizontalSwipe = false;
-      mobileListEl.addEventListener('touchstart', (e) => {
-        const row = e.target.closest('.swipe-row');
-        if (!row) return;
-        const content = row.querySelector('.swipe-content');
-        if (!content) return;
-        // Close other open rows
-        mobileListEl.querySelectorAll('.swipe-content').forEach((el) => {
-          if (el !== content) el.style.transform = 'translateX(0px)';
-        });
-        swipeStartX = e.touches[0].clientX;
-        swipeStartY = e.touches[0].clientY;
-        activeSwipeRow = content;
-        isHorizontalSwipe = false;
-        content.style.transition = 'none';
-      }, { passive: true });
+      // Mobile Swipe-Left-to-Reveal Edit/Delete (Shared across all tabs)
+      const attachSwipeHandlers = (containerEl) => {
+        if (!containerEl) return;
+        let swipeStartX = 0, swipeStartY = 0, activeSwipeRow = null, isHorizontalSwipe = false;
+        containerEl.addEventListener('touchstart', (e) => {
+          if (window.innerWidth >= 768) return;
+          const row = e.target.closest('.swipe-row');
+          if (!row) return;
+          const content = row.querySelector('.swipe-content');
+          if (!content) return;
+          containerEl.querySelectorAll('.swipe-content').forEach((el) => {
+            if (el !== content) el.style.transform = 'translateX(0px)';
+          });
+          swipeStartX = e.touches[0].clientX;
+          swipeStartY = e.touches[0].clientY;
+          activeSwipeRow = content;
+          isHorizontalSwipe = false;
+          content.style.transition = 'none';
+        }, { passive: true });
 
-      mobileListEl.addEventListener('touchmove', (e) => {
-        if (!activeSwipeRow) return;
-        const dx = e.touches[0].clientX - swipeStartX;
-        const dy = e.touches[0].clientY - swipeStartY;
-        if (!isHorizontalSwipe && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-          isHorizontalSwipe = true;
-        }
-        if (isHorizontalSwipe) {
-          const offset = Math.max(-96, Math.min(0, dx));
-          activeSwipeRow.style.transform = `translateX(${offset}px)`;
-        }
-      }, { passive: true });
+        containerEl.addEventListener('touchmove', (e) => {
+          if (!activeSwipeRow) return;
+          const dx = e.touches[0].clientX - swipeStartX;
+          const dy = e.touches[0].clientY - swipeStartY;
+          if (!isHorizontalSwipe && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+            isHorizontalSwipe = true;
+          }
+          if (isHorizontalSwipe) {
+            const offset = Math.max(-96, Math.min(0, dx));
+            activeSwipeRow.style.transform = `translateX(${offset}px)`;
+          }
+        }, { passive: true });
 
-      mobileListEl.addEventListener('touchend', (e) => {
-        if (!activeSwipeRow) return;
-        activeSwipeRow.style.transition = 'transform 200ms ease-out';
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        if (isHorizontalSwipe && dx < -40) {
-          activeSwipeRow.style.transform = 'translateX(-96px)';
-        } else {
-          activeSwipeRow.style.transform = 'translateX(0px)';
-        }
-        activeSwipeRow = null;
-        isHorizontalSwipe = false;
-      }, { passive: true });
+        containerEl.addEventListener('touchend', (e) => {
+          if (!activeSwipeRow) return;
+          activeSwipeRow.style.transition = 'transform 200ms ease-out';
+          const dx = e.changedTouches[0].clientX - swipeStartX;
+          if (isHorizontalSwipe && dx < -40) {
+            activeSwipeRow.style.transform = 'translateX(-96px)';
+          } else {
+            activeSwipeRow.style.transform = 'translateX(0px)';
+          }
+          activeSwipeRow = null;
+          isHorizontalSwipe = false;
+        }, { passive: true });
+      };
+      attachSwipeHandlers(mobileListEl);
+      attachSwipeHandlers(document.getElementById('itinerary-days-container'));
+      attachSwipeHandlers(document.getElementById('notes-list'));
+      attachSwipeHandlers(document.getElementById('contacts-list'));
+      attachSwipeHandlers(document.getElementById('diary-list'));
 
       document.getElementById('filter-search').addEventListener('input', (e) => { state.filters.search = e.target.value; renderExpenseList(); });
       document.getElementById('filter-field').addEventListener('change', (e) => { state.filters.field = e.target.value; state.filters.sub = 'ALL'; renderExpenseList(); });
@@ -2277,17 +2294,7 @@
         });
       });
 
-      const handleClearAll = () => {
-        openConfirmModal({
-          title: '清空所有記帳資料？',
-          message: '確定要清空全部記帳紀錄嗎？建議先匯出 Excel 備份。',
-          okText: '全部清空',
-          isDanger: true,
-          onConfirm: () => { state.expenses = []; saveState(); syncClearCollection('expenses'); renderAll(); showToast('已清空所有記帳資料'); }
-        });
-      };
-      document.getElementById('clear-all-btn-desktop').addEventListener('click', handleClearAll);
-      document.getElementById('clear-all-btn-mobile').addEventListener('click', handleClearAll);
+
 
       document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
       document.getElementById('confirm-ok-btn').addEventListener('click', () => { if (confirmCallback) confirmCallback(); closeConfirmModal(); });
@@ -2298,7 +2305,6 @@
           document.getElementById('itinerary-important').checked = true;
         }
       });
-      document.getElementById('open-itinerary-modal-btn').addEventListener('click', () => openItineraryModal(null));
       document.getElementById('close-itinerary-modal-btn').addEventListener('click', closeItineraryModal);
       document.getElementById('cancel-itinerary-btn').addEventListener('click', closeItineraryModal);
       document.getElementById('itinerary-form').addEventListener('submit', (e) => {
@@ -2383,7 +2389,6 @@
       });
 
       // Contacts Events
-      document.getElementById('open-contact-modal-btn').addEventListener('click', () => openContactModal(null));
       document.getElementById('close-contact-modal-btn').addEventListener('click', closeContactModal);
       document.getElementById('cancel-contact-btn').addEventListener('click', closeContactModal);
       document.getElementById('contact-form').addEventListener('submit', (e) => {
@@ -2424,7 +2429,6 @@
       });
 
       // Diary Events
-      document.getElementById('open-diary-modal-btn').addEventListener('click', () => openDiaryModal(null));
       document.getElementById('close-diary-modal-btn').addEventListener('click', closeDiaryModal);
       document.getElementById('cancel-diary-btn').addEventListener('click', closeDiaryModal);
       document.getElementById('diary-form').addEventListener('submit', (e) => {
