@@ -363,7 +363,12 @@
         </div>
 
         <div>
-          <span class="block text-xs font-semibold text-[#4B6B84] mb-1.5">使用者</span>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="block text-xs font-semibold text-[#4B6B84]">使用者</span>
+            <button type="button" id="toggle-custom-split-btn" class="text-xs font-medium text-[#37759E] hover:text-[#235475] inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F0F8FD] hover:bg-[#E1F2FC] border border-[#CBE7F5] transition-colors">
+              <span>指定金額</span>
+            </button>
+          </div>
           <div class="grid grid-cols-4 gap-2" id="users-group">
             <button type="button" id="user-all-btn" class="py-2.5 px-2 rounded-lg text-sm font-semibold border transition-colors flex items-center justify-center">All</button>
             <button type="button" data-user="A" class="user-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">A</button>
@@ -371,7 +376,18 @@
             <button type="button" data-user="阿嬤" class="user-btn py-2.5 px-2 rounded-lg text-sm font-medium border transition-colors">阿嬤</button>
           </div>
           <p id="users-error" class="hidden text-xs text-[#C75A6E] mt-1 font-medium">請至少選擇一位使用者</p>
-          <div class="mt-2 px-3 py-1.5 rounded-lg bg-[#F5FAFD] border border-[#D4EAF7] text-xs text-[#5E7C94] flex items-center justify-between">
+
+          <!-- Collapsible Custom Split Panel (Hidden by default) -->
+          <div id="custom-split-panel" class="hidden mt-2 p-3 rounded-lg bg-[#F5FAFD] border border-[#D4EAF7] space-y-2">
+            <div class="flex items-center justify-between text-xs text-[#4B6B84]">
+              <span class="font-semibold">各自使用金額</span>
+              <button type="button" id="equalize-custom-split-btn" class="text-[#37759E] hover:text-[#235475] font-medium">依總額平分帶入</button>
+            </div>
+            <div id="custom-split-inputs" class="space-y-2"></div>
+            <div id="custom-split-status" class="pt-1.5 border-t border-[#E1F0F8] flex items-center justify-between text-xs tabular-nums"></div>
+          </div>
+
+          <div id="split-preview-bar" class="mt-2 px-3 py-1.5 rounded-lg bg-[#F5FAFD] border border-[#D4EAF7] text-xs text-[#5E7C94] flex items-center justify-between">
             <span>分攤預覽</span>
             <span id="split-preview-text" class="font-semibold text-[#37759E] tabular-nums">請輸入金額</span>
           </div>
@@ -658,7 +674,7 @@
     const USER_BADGE_CLASSES = {
       'All': 'bg-[#FAF3D6] text-[#806F37] border border-[#ECE0AE]',
       'A': 'bg-[#DCF0FC] text-[#2F688E] border border-[#B5E2FA]',
-      'E': 'bg-[#3D6482] text-white border border-[#2F5069]',
+      'E': 'bg-[#2F688E] text-[#DCF0FC] border border-[#245373]',
       '阿嬤': 'bg-[#E3E5F5] text-[#535888] border border-[#C8CCE8]'
     };
 
@@ -744,7 +760,7 @@
       notes: [],
       activeTab: 'list',
       filters: { search: '', field: 'ALL', sub: 'ALL' },
-      form: { paymentMethod: '現金', payer: 'A', users: ['A', 'E', '阿嬤'], calcExpr: '' },
+      form: { paymentMethod: '現金', payer: 'A', users: ['A', 'E', '阿嬤'], calcExpr: '', splitMode: 'equal', customSplits: {} },
       charts: { daily: null, category: null, member: null }
     };
 
@@ -1192,6 +1208,21 @@
         .sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
     }
 
+    function getExpenseShares(exp) {
+      const amt = Number(exp.amount) || 0;
+      const users = Array.isArray(exp.users) ? exp.users : [];
+      const shares = {};
+      if (exp.splitMode === 'custom' && exp.customSplits && typeof exp.customSplits === 'object') {
+        users.forEach((u) => {
+          shares[u] = Number(exp.customSplits[u]) || 0;
+        });
+        return shares;
+      }
+      const perPerson = users.length > 0 ? amt / users.length : 0;
+      users.forEach((u) => { shares[u] = perPerson; });
+      return shares;
+    }
+
     function calculateSettlement() {
       const paid = { A: 0, E: 0, '阿嬤': 0 };
       const share = { A: 0, E: 0, '阿嬤': 0 };
@@ -1200,11 +1231,13 @@
       state.expenses.forEach((exp) => {
         const amt = Number(exp.amount) || 0;
         if (paid[exp.payer] !== undefined) paid[exp.payer] += amt;
-        const users = Array.isArray(exp.users) && exp.users.length > 0 ? exp.users : [];
-        if (users.length > 0) {
-          const perPerson = amt / users.length;
-          users.forEach((u) => { if (share[u] !== undefined) share[u] += perPerson; });
-          if (users.length === 1 && solo[users[0]] !== undefined) solo[users[0]] += amt;
+        const shares = getExpenseShares(exp);
+        const activeUsers = Object.keys(shares).filter((u) => (shares[u] || 0) > 0);
+        Object.entries(shares).forEach(([u, val]) => {
+          if (share[u] !== undefined) share[u] += val;
+        });
+        if (activeUsers.length === 1 && solo[activeUsers[0]] !== undefined) {
+          solo[activeUsers[0]] += shares[activeUsers[0]];
         }
       });
 
@@ -1301,7 +1334,11 @@
               <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${PAYER_BADGE_CLASS}">${escapeHtml(exp.payer)}</span>
             </td>
             <td class="py-3 px-4"><div class="flex flex-wrap gap-1">${userBadges}</div></td>
-            <td class="py-3 px-4 text-right text-[#647B8F] text-xs whitespace-nowrap tabular-nums">${formatCurrency(Math.round(perPerson))}</td>
+            <td class="py-3 px-4 text-right text-[#647B8F] text-xs whitespace-nowrap tabular-nums">${
+              exp.splitMode === 'custom' && exp.customSplits
+                ? `<span class="text-[#37759E] font-medium">自訂</span><div class="text-[10px] text-[#88A3B8]">${users.map((u) => `${escapeHtml(u)}:${Math.round(Number(exp.customSplits[u]) || 0)}`).join(' ')}</div>`
+                : formatCurrency(Math.round(perPerson))
+            }</td>
             <td class="py-3 px-4 text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
                 <button type="button" data-action="edit" data-id="${escapeHtml(exp.id)}" class="p-1.5 rounded-lg bg-[#EEF2F6] text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#334155] transition-colors" title="編輯">
@@ -1878,7 +1915,7 @@
 
       const userActiveStyles = {
         'A': 'border-[#B5E2FA] bg-[#DCF0FC] text-[#2F688E]',
-        'E': 'border-[#2F5069] bg-[#3D6482] text-white',
+        'E': 'border-[#245373] bg-[#2F688E] text-[#DCF0FC]',
         '阿嬤': 'border-[#C8CCE8] bg-[#E3E5F5] text-[#535888]'
       };
 
@@ -1891,7 +1928,92 @@
       });
 
       if (state.form.users.length > 0) document.getElementById('users-error').classList.add('hidden');
+      renderCustomSplitPanel();
       updateSplitPreview();
+    }
+
+    function equalizeCustomSplits() {
+      const rawVal = document.getElementById('form-amount').value || state.form.calcExpr;
+      const total = evaluateCalcExpression(rawVal);
+      const users = state.form.users;
+      const next = {};
+      if (users.length > 0 && total > 0) {
+        const base = Math.floor((total / users.length) * 100) / 100;
+        let allocated = 0;
+        users.forEach((u, idx) => {
+          if (idx === users.length - 1) {
+            next[u] = Math.round((total - allocated) * 100) / 100;
+          } else {
+            next[u] = base;
+            allocated += base;
+          }
+        });
+      } else {
+        users.forEach((u) => { next[u] = 0; });
+      }
+      state.form.customSplits = next;
+    }
+
+    function renderCustomSplitPanel() {
+      const panel = document.getElementById('custom-split-panel');
+      const previewBar = document.getElementById('split-preview-bar');
+      const toggleBtn = document.getElementById('toggle-custom-split-btn');
+      const inputsEl = document.getElementById('custom-split-inputs');
+      const statusEl = document.getElementById('custom-split-status');
+
+      if (state.form.splitMode !== 'custom') {
+        panel.classList.add('hidden');
+        previewBar.classList.remove('hidden');
+        toggleBtn.innerHTML = '<span>指定金額</span>';
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      previewBar.classList.add('hidden');
+      toggleBtn.innerHTML = '<span>改回平分</span>';
+
+      if (state.form.users.length === 0) {
+        inputsEl.innerHTML = '<div class="text-xs text-[#88A3B8]">請先在上方選擇使用者</div>';
+        statusEl.innerHTML = '';
+        return;
+      }
+
+      inputsEl.innerHTML = state.form.users.map((u) => {
+        const val = state.form.customSplits[u] !== undefined ? state.form.customSplits[u] : '';
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-1 rounded text-xs font-semibold ${USER_BADGE_CLASSES[u] || 'bg-gray-100 text-gray-700'} min-w-[44px] text-center">${escapeHtml(u)}</span>
+            <div class="relative flex-1">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[#88A3B8]">NT$</span>
+              <input type="number" step="any" min="0" inputmode="decimal" data-custom-user="${escapeHtml(u)}" value="${escapeHtml(String(val))}" placeholder="0" class="custom-split-input w-full pl-10 pr-2.5 py-1.5 text-base sm:text-sm bg-white border border-[#CBE7F5] rounded-lg text-right font-semibold text-[#223242] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#8EC5E8]/40" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateCustomSplitStatus();
+    }
+
+    function updateCustomSplitStatus() {
+      const statusEl = document.getElementById('custom-split-status');
+      if (!statusEl || state.form.splitMode !== 'custom') return;
+      const rawVal = document.getElementById('form-amount').value || state.form.calcExpr;
+      const total = evaluateCalcExpression(rawVal);
+      const customSum = state.form.users.reduce((s, u) => s + (Number(state.form.customSplits[u]) || 0), 0);
+      const diff = Math.round((total - customSum) * 100) / 100;
+      const isMatch = total > 0 && Math.abs(diff) < 0.5;
+      const diffLabel = total <= 0
+        ? '<span class="text-[#88A3B8]">請先輸入總金額</span>'
+        : isMatch
+          ? '<span class="text-[#2E856E] font-semibold">金額相符 ✓</span>'
+          : diff > 0
+            ? `<span class="text-[#C75A6E] font-semibold">還差 ${formatCurrency(diff)}</span>`
+            : `<span class="text-[#C75A6E] font-semibold">超出 ${formatCurrency(Math.abs(diff))}</span>`;
+
+      statusEl.innerHTML = `
+        <span class="text-[#5E7C94]">已分配 ${formatCurrency(Math.round(customSum * 100) / 100)} / ${formatCurrency(total)}</span>
+        ${diffLabel}
+      `;
     }
 
     function updateSplitPreview() {
@@ -1906,6 +2028,9 @@
         previewEl.textContent = '請選擇使用者';
       } else {
         previewEl.textContent = `已選 ${count} 人`;
+      }
+      if (state.form.splitMode === 'custom') {
+        updateCustomSplitStatus();
       }
     }
 
@@ -1931,6 +2056,10 @@
         state.form.paymentMethod = target.paymentMethod || '現金';
         state.form.payer = normalizeMemberName(target.payer) || 'A';
         state.form.users = Array.isArray(target.users) ? target.users.map(normalizeMemberName) : ['A', 'E', '阿嬤'];
+        state.form.splitMode = target.splitMode === 'custom' ? 'custom' : 'equal';
+        state.form.customSplits = target.customSplits && typeof target.customSplits === 'object'
+          ? Object.fromEntries(Object.entries(target.customSplits).map(([k, v]) => [normalizeMemberName(k), Number(v) || 0]))
+          : {};
       } else {
         titleEl.textContent = '新增旅遊記帳';
         document.getElementById('form-id').value = '';
@@ -1944,6 +2073,8 @@
         state.form.paymentMethod = '現金';
         state.form.payer = 'A';
         state.form.users = ['A', 'E', '阿嬤'];
+        state.form.splitMode = 'equal';
+        state.form.customSplits = {};
       }
 
       const amtEl = document.getElementById('form-amount');
@@ -2010,13 +2141,15 @@
       sorted.forEach((e, idx) => {
         const r = idx + 2;
         const users = Array.isArray(e.users) ? e.users : [];
+        const isCustom = e.splitMode === 'custom' && e.customSplits;
+        const shares = getExpenseShares(e);
         ws1Data.push([
           idx + 1, formatExcelDatetime(e.datetime), e.category, e.subCategory || '', e.item,
           Number(e.amount) || 0, e.paymentMethod, e.payer, formatUsersLabel(users), users.length,
-          { t: 'n', f: `IF(J${r}>0, F${r}/J${r}, 0)` },
-          { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("A", I${r}))), K${r}, 0)` },
-          { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("E", I${r}))), K${r}, 0)` },
-          { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("阿嬤", I${r}))), K${r}, 0)` },
+          isCustom ? '自訂' : { t: 'n', f: `IF(J${r}>0, F${r}/J${r}, 0)` },
+          isCustom ? (Number(shares['A']) || 0) : { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("A", I${r}))), K${r}, 0)` },
+          isCustom ? (Number(shares['E']) || 0) : { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("E", I${r}))), K${r}, 0)` },
+          isCustom ? (Number(shares['阿嬤']) || 0) : { t: 'n', f: `IF(OR(I${r}="All", ISNUMBER(SEARCH("阿嬤", I${r}))), K${r}, 0)` },
           e.note || ''
         ]);
       });
@@ -2151,6 +2284,31 @@
         syncFormButtonsUI();
       });
 
+      document.getElementById('toggle-custom-split-btn').addEventListener('click', () => {
+        if (state.form.splitMode === 'custom') {
+          state.form.splitMode = 'equal';
+        } else {
+          state.form.splitMode = 'custom';
+          const hasValues = state.form.users.some((u) => Number(state.form.customSplits[u]) > 0);
+          if (!hasValues) equalizeCustomSplits();
+        }
+        renderCustomSplitPanel();
+        updateSplitPreview();
+      });
+
+      document.getElementById('equalize-custom-split-btn').addEventListener('click', () => {
+        equalizeCustomSplits();
+        renderCustomSplitPanel();
+      });
+
+      document.getElementById('custom-split-inputs').addEventListener('input', (e) => {
+        const input = e.target.closest('.custom-split-input');
+        if (!input) return;
+        const user = input.dataset.customUser;
+        state.form.customSplits[user] = input.value === '' ? 0 : Math.max(0, Number(input.value) || 0);
+        updateCustomSplitStatus();
+      });
+
       document.getElementById('expense-form').addEventListener('submit', (e) => {
         e.preventDefault();
         if (state.form.users.length === 0) {
@@ -2161,6 +2319,20 @@
         if (evaluatedAmount <= 0) {
           showToast('請輸入大於 0 的金額', 'error');
           return;
+        }
+        let customSplitsPayload = null;
+        if (state.form.splitMode === 'custom') {
+          customSplitsPayload = {};
+          let customSum = 0;
+          state.form.users.forEach((u) => {
+            const v = Math.max(0, Number(state.form.customSplits[u]) || 0);
+            customSplitsPayload[u] = v;
+            customSum += v;
+          });
+          if (Math.abs(customSum - evaluatedAmount) >= 0.5) {
+            showToast('各自金額加總需等於總金額', 'error');
+            return;
+          }
         }
         const cat = document.getElementById('form-category').value;
         const subCat = cat === '其他' ? document.getElementById('form-custom-category').value.trim() : '';
@@ -2175,6 +2347,8 @@
           paymentMethod: state.form.paymentMethod,
           payer: state.form.payer,
           users: [...state.form.users],
+          splitMode: state.form.splitMode === 'custom' ? 'custom' : 'equal',
+          customSplits: customSplitsPayload,
           note: document.getElementById('form-note').value.trim()
         };
         if (editId) {
@@ -2339,11 +2513,20 @@
         const action = btn.dataset.itineraryAction, id = btn.dataset.id;
         if (action === 'edit') openItineraryModal(id);
         else if (action === 'delete') {
-          state.itinerary = state.itinerary.filter((x) => x.id !== id);
-          saveState();
-          syncItem('itinerary', id, null);
-          renderItinerary();
-          showToast('已刪除行程');
+          const target = state.itinerary.find((x) => x.id === id);
+          openConfirmModal({
+            title: '刪除這筆行程？',
+            message: `確定要刪除「${target ? target.title : ''}」嗎？`,
+            okText: '刪除',
+            isDanger: true,
+            onConfirm: () => {
+              state.itinerary = state.itinerary.filter((x) => x.id !== id);
+              saveState();
+              syncItem('itinerary', id, null);
+              renderItinerary();
+              showToast('已刪除行程');
+            }
+          });
         }
       });
 
@@ -2380,11 +2563,20 @@
         const action = btn.dataset.noteAction, id = btn.dataset.id;
         if (action === 'edit') openNoteModal(id);
         else if (action === 'delete') {
-          state.notes = state.notes.filter((n) => n.id !== id);
-          saveState();
-          syncItem('notes', id, null);
-          renderNotes();
-          showToast('已刪除筆記');
+          const target = state.notes.find((n) => n.id === id);
+          openConfirmModal({
+            title: '刪除這筆準備筆記？',
+            message: `確定要刪除「${target ? target.title : ''}」嗎？`,
+            okText: '刪除',
+            isDanger: true,
+            onConfirm: () => {
+              state.notes = state.notes.filter((n) => n.id !== id);
+              saveState();
+              syncItem('notes', id, null);
+              renderNotes();
+              showToast('已刪除筆記');
+            }
+          });
         }
       });
 
@@ -2420,11 +2612,20 @@
         const action = btn.dataset.contactAction, id = btn.dataset.id;
         if (action === 'edit') openContactModal(id);
         else if (action === 'delete') {
-          state.contacts = state.contacts.filter((c) => c.id !== id);
-          saveState();
-          syncItem('contacts', id, null);
-          renderContacts();
-          showToast('已刪除聯絡人');
+          const target = state.contacts.find((c) => c.id === id);
+          openConfirmModal({
+            title: '刪除這位聯絡人？',
+            message: `確定要刪除「${target ? target.name : ''}」嗎？`,
+            okText: '刪除',
+            isDanger: true,
+            onConfirm: () => {
+              state.contacts = state.contacts.filter((c) => c.id !== id);
+              saveState();
+              syncItem('contacts', id, null);
+              renderContacts();
+              showToast('已刪除聯絡人');
+            }
+          });
         }
       });
 
@@ -2461,11 +2662,20 @@
         const action = btn.dataset.diaryAction, id = btn.dataset.id;
         if (action === 'edit') openDiaryModal(id);
         else if (action === 'delete') {
-          state.diary = state.diary.filter((d) => d.id !== id);
-          saveState();
-          syncItem('diary', id, null);
-          renderDiary();
-          showToast('已刪除日記');
+          const target = state.diary.find((d) => d.id === id);
+          openConfirmModal({
+            title: '刪除這篇旅遊日記？',
+            message: `確定要刪除「${target ? target.title : ''}」嗎？`,
+            okText: '刪除',
+            isDanger: true,
+            onConfirm: () => {
+              state.diary = state.diary.filter((d) => d.id !== id);
+              saveState();
+              syncItem('diary', id, null);
+              renderDiary();
+              showToast('已刪除日記');
+            }
+          });
         }
       });
 
